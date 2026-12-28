@@ -19,27 +19,25 @@ import androidx.compose.ui.unit.sp
 
 /**
  * BreachShield Static Monochrome Black & White Theme:
- * - Pure Black (#000000) dark and Crisp White (#F8F8F8 / #FFFFFF) light surfaces.
- * - Icons, headings, borders, and dock stay pure Black & White monochrome.
- * - Understated hardware LED tones are reserved strictly for live status indicators
- *   and destructive actions (no blue, cyan, or purple tints).
+ * - Pure Obsidian Black (#000000) dark and Crisp White (#F6F6F7 / #FFFFFF) light surfaces.
+ * - Semantic color tokens are reserved strictly for functional icon & status accents.
  */
 val ObsidianBg = Color(0xFF000000)
-val ObsidianSurface = Color(0xFF0B0B0C)
+val ObsidianSurface = Color(0xFF0D0E11)
 val GlassSurfaceColor = Color(0x0DFFFFFF)
 val GlassBorderColor = Color(0x1FFFFFFF)
 val GlassBorderFocused = Color(0xFFFFFFFF)
 
-// Monochrome aliases + muted hardware LED tones for real telemetry states
-val AccentCyan = Color(0xFFE4E4E7)
-val AccentBlue = Color(0xFFA1A1AA)
-val MatrixGreen = Color(0xFF58B376)
-val WarningAmber = Color(0xFFD1A04B)
-val CriticalRed = Color(0xFFD96060)
-val AccentViolet = Color(0xFFA1A1AA)
+// Functional icon & status accents (kept off surfaces/backgrounds)
+val AccentCyan = Color(0xFF3B82F6)
+val AccentBlue = Color(0xFF2563EB)
+val MatrixGreen = Color(0xFF22C55E)
+val WarningAmber = Color(0xFFF59E0B)
+val CriticalRed = Color(0xFFEF4444)
+val AccentViolet = Color(0xFF8B5CF6)
 
 val SlateTextPrimary = Color(0xFFFFFFFF)
-val SlateTextSecondary = Color(0xFF9E9EA6)
+val SlateTextSecondary = Color(0xFFA1A1AA)
 val SlateTextMuted = Color(0xFF71717A)
 
 val AmbientCyan = Color(0x14FFFFFF)
@@ -61,29 +59,29 @@ data class BreachSemanticColors(
 )
 
 private val DarkSemanticColors = BreachSemanticColors(
-    success = Color(0xFF58B376),
-    warning = Color(0xFFD1A04B),
-    critical = Color(0xFFD96060),
-    accentCyan = Color(0xFFE4E4E7),
-    accentIndigo = Color(0xFFA1A1AA),
+    success = Color(0xFF22C55E),
+    warning = Color(0xFFF59E0B),
+    critical = Color(0xFFEF4444),
+    accentCyan = Color(0xFF60A5FA),
+    accentIndigo = Color(0xFFA78BFA),
     hairline = Color(0x1FFFFFFF),
-    subtleFill = Color(0xFF141416),
-    glassFill = Color(0xFF0B0B0C),
-    glassBlurTint = Color(0xA6121214),
+    subtleFill = Color(0xFF141519),
+    glassFill = Color(0xFF0B0C0E),
+    glassBlurTint = Color(0xA6121316),
     glassBorderTop = Color(0x33FFFFFF),
     glassBorderBottom = Color(0x1AFFFFFF)
 )
 
 private val LightSemanticColors = BreachSemanticColors(
-    success = Color(0xFF1E6F3E),
-    warning = Color(0xFF8E6319),
-    critical = Color(0xFF9B2C2C),
-    accentCyan = Color(0xFF18181B),
-    accentIndigo = Color(0xFF52525B),
+    success = Color(0xFF16A34A),
+    warning = Color(0xFFD97706),
+    critical = Color(0xFFDC2626),
+    accentCyan = Color(0xFF2563EB),
+    accentIndigo = Color(0xFF7C3AED),
     hairline = Color(0x14000000),
-    subtleFill = Color(0xFFF0F0F2),
+    subtleFill = Color(0xFFECECEF),
     glassFill = Color(0xFFFFFFFF),
-    glassBlurTint = Color(0xC0FFFFFF),
+    glassBlurTint = Color(0xB8FFFFFF),
     glassBorderTop = Color(0x22000000),
     glassBorderBottom = Color(0x14000000)
 )
@@ -94,15 +92,15 @@ val LocalSemanticColors = staticCompositionLocalOf { DarkSemanticColors }
 val LiquidGlassColorScheme = darkColorScheme(
     primary = Color(0xFFFFFFFF),
     onPrimary = Color(0xFF000000),
-    primaryContainer = Color(0xFF18181B),
+    primaryContainer = Color(0xFF1A1B1F),
     onPrimaryContainer = Color(0xFFFFFFFF),
-    secondary = Color(0xFF58B376),
+    secondary = Color(0xFF22C55E),
     onSecondary = Color(0xFF000000),
     background = ObsidianBg,
     onBackground = SlateTextPrimary,
     surface = ObsidianSurface,
     onSurface = SlateTextPrimary,
-    surfaceVariant = Color(0xFF161618),
+    surfaceVariant = Color(0xFF17181C),
     onSurfaceVariant = SlateTextSecondary,
     error = CriticalRed,
     onError = Color.White,
@@ -115,15 +113,15 @@ val PearlColorScheme = lightColorScheme(
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFE4E4E7),
     onPrimaryContainer = Color(0xFF09090B),
-    secondary = Color(0xFF1E6F3E),
+    secondary = Color(0xFF16A34A),
     onSecondary = Color.White,
-    background = Color(0xFFF8F8F8),
+    background = Color(0xFFF6F6F7),
     onBackground = Color(0xFF09090B),
     surface = Color(0xFFFFFFFF),
     onSurface = Color(0xFF09090B),
-    surfaceVariant = Color(0xFFEEEEF0),
-    onSurfaceVariant = Color(0xFF5C5C64),
-    error = Color(0xFF9B2C2C),
+    surfaceVariant = Color(0xFFECECEF),
+    onSurfaceVariant = Color(0xFF52525B),
+    error = Color(0xFFDC2626),
     onError = Color.White,
     outline = Color(0xFF71717A),
     outlineVariant = Color(0x18000000)
