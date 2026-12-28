@@ -79,6 +79,9 @@ interface BreachShieldApi {
         @Path("id") alertId: String
     ): AdminApiResponse<Unit>
 
+    @POST("/api/admin/alerts/resolve-all")
+    suspend fun resolveAllAlerts(@Header("Authorization") token: String): ResolveAllResponse
+
     @GET("/api/admin/activity")
     suspend fun getActivity(@Header("Authorization") token: String): ActivityResponse
 
@@ -357,5 +360,12 @@ data class PairingQrResponse(
     val code: String? = null,
     val expiresAt: Long? = null,
     val dataUrl: String? = null,
+    val error: String? = null
+)
+
+data class ResolveAllResponse(
+    val success: Boolean = false,
+    val resolvedCount: Int = 0,
+    val message: String? = null,
     val error: String? = null
 )

@@ -242,6 +242,16 @@ describe('BreachShield Admin Control API Test Suite', () => {
       assert.equal(res.status, 200);
       const data = await res.json();
       assert.equal(data.success, true);
+
+      addAlert('INFO', 'Bulk Test Alert', 'Temporary alert for resolve-all test', 'SYSTEM');
+      const bulkRes = await fetch(`${baseUrl}/api/admin/alerts/resolve-all`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` }
+      });
+      assert.equal(bulkRes.status, 200);
+      const bulkData = await bulkRes.json();
+      assert.equal(bulkData.success, true);
+      assert.ok(bulkData.resolvedCount >= 1);
     });
 
     it('4.3: Activity endpoint returns chronological audit logs', async () => {

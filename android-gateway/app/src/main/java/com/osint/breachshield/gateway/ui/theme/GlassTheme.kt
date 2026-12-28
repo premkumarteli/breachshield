@@ -18,31 +18,32 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * BreachShield V10 Contextual Glass design tokens.
- * Monochrome Obsidian Black dark & Pearl White light palette:
- * - Content cards stay quiet flat hairline surfaces.
- * - Live Haze glass is reserved for navigation dock and transient icon controls.
+ * BreachShield Static Monochrome Black & White Theme:
+ * - Pure Black (#000000) dark and Crisp White (#F8F8F8 / #FFFFFF) light surfaces.
+ * - Icons, headings, borders, and dock stay pure Black & White monochrome.
+ * - Understated hardware LED tones are reserved strictly for live status indicators
+ *   and destructive actions (no blue, cyan, or purple tints).
  */
-val ObsidianBg = Color(0xFF050607)
-val ObsidianSurface = Color(0xFF0D0F12)
-val GlassSurfaceColor = Color(0x0AFFFFFF)
-val GlassBorderColor = Color(0x1ADCE0E4)
-val GlassBorderFocused = Color(0x66F4F2EC)
+val ObsidianBg = Color(0xFF000000)
+val ObsidianSurface = Color(0xFF0B0B0C)
+val GlassSurfaceColor = Color(0x0DFFFFFF)
+val GlassBorderColor = Color(0x1FFFFFFF)
+val GlassBorderFocused = Color(0xFFFFFFFF)
 
-// Monochrome accent aliases matching v10 CSS tokens
-val AccentCyan = Color(0xFFE7E4DC)
-val AccentBlue = Color(0xFFC9CDD1)
-val MatrixGreen = Color(0xFFD8D8D2)
-val WarningAmber = Color(0xFFD4C4A4)
-val CriticalRed = Color(0xFFD7A7A7)
-val AccentViolet = Color(0xFFC9CDD1)
+// Monochrome aliases + muted hardware LED tones for real telemetry states
+val AccentCyan = Color(0xFFE4E4E7)
+val AccentBlue = Color(0xFFA1A1AA)
+val MatrixGreen = Color(0xFF58B376)
+val WarningAmber = Color(0xFFD1A04B)
+val CriticalRed = Color(0xFFD96060)
+val AccentViolet = Color(0xFFA1A1AA)
 
-val SlateTextPrimary = Color(0xFFF0F0ED)
-val SlateTextSecondary = Color(0xFFA9ACAE)
-val SlateTextMuted = Color(0xFF858783)
+val SlateTextPrimary = Color(0xFFFFFFFF)
+val SlateTextSecondary = Color(0xFF9E9EA6)
+val SlateTextMuted = Color(0xFF71717A)
 
-val AmbientCyan = Color(0x14E7E4DC)
-val AmbientCobalt = Color(0x10C9CDD1)
+val AmbientCyan = Color(0x14FFFFFF)
+val AmbientCobalt = Color(0x0AFFFFFF)
 
 @Immutable
 data class BreachSemanticColors(
@@ -60,72 +61,72 @@ data class BreachSemanticColors(
 )
 
 private val DarkSemanticColors = BreachSemanticColors(
-    success = Color(0xFFD8D8D2),
-    warning = Color(0xFFD4C4A4),
-    critical = Color(0xFFD7A7A7),
-    accentCyan = Color(0xFFE7E4DC),
-    accentIndigo = Color(0xFFC9CDD1),
-    hairline = Color(0x1ADCE0E4),
-    subtleFill = Color(0xFF13161A),
-    glassFill = Color(0x0AFFFFFF),
-    glassBlurTint = Color(0x4D1E2125),
-    glassBorderTop = Color(0x47E6EAEE),
-    glassBorderBottom = Color(0x1FDCE0E4)
+    success = Color(0xFF58B376),
+    warning = Color(0xFFD1A04B),
+    critical = Color(0xFFD96060),
+    accentCyan = Color(0xFFE4E4E7),
+    accentIndigo = Color(0xFFA1A1AA),
+    hairline = Color(0x1FFFFFFF),
+    subtleFill = Color(0xFF141416),
+    glassFill = Color(0xFF0B0B0C),
+    glassBlurTint = Color(0xA6121214),
+    glassBorderTop = Color(0x33FFFFFF),
+    glassBorderBottom = Color(0x1AFFFFFF)
 )
 
 private val LightSemanticColors = BreachSemanticColors(
-    success = Color(0xFF44484B),
-    warning = Color(0xFF8A7656),
-    critical = Color(0xFF985D5D),
-    accentCyan = Color(0xFF55595D),
-    accentIndigo = Color(0xFF666A6D),
-    hairline = Color(0x17191C1E),
-    subtleFill = Color(0xFFE5E4DF),
-    glassFill = Color(0x75FFFFFF),
-    glassBlurTint = Color(0x6EFAFAF7),
-    glassBorderTop = Color(0xD1FFFFFF),
-    glassBorderBottom = Color(0x241E2226)
+    success = Color(0xFF1E6F3E),
+    warning = Color(0xFF8E6319),
+    critical = Color(0xFF9B2C2C),
+    accentCyan = Color(0xFF18181B),
+    accentIndigo = Color(0xFF52525B),
+    hairline = Color(0x14000000),
+    subtleFill = Color(0xFFF0F0F2),
+    glassFill = Color(0xFFFFFFFF),
+    glassBlurTint = Color(0xC0FFFFFF),
+    glassBorderTop = Color(0x22000000),
+    glassBorderBottom = Color(0x14000000)
 )
 
 val LocalDarkTheme = staticCompositionLocalOf { true }
 val LocalSemanticColors = staticCompositionLocalOf { DarkSemanticColors }
 
 val LiquidGlassColorScheme = darkColorScheme(
-    primary = Color(0xFFF4F2EC),
-    onPrimary = Color(0xFF050607),
-    primaryContainer = Color(0xFF1A1D22),
-    onPrimaryContainer = Color(0xFFF0F0ED),
-    secondary = Color(0xFFD8D8D2),
-    onSecondary = Color(0xFF050607),
+    primary = Color(0xFFFFFFFF),
+    onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF18181B),
+    onPrimaryContainer = Color(0xFFFFFFFF),
+    secondary = Color(0xFF58B376),
+    onSecondary = Color(0xFF000000),
     background = ObsidianBg,
     onBackground = SlateTextPrimary,
     surface = ObsidianSurface,
     onSurface = SlateTextPrimary,
-    surfaceVariant = Color(0xFF15181C),
+    surfaceVariant = Color(0xFF161618),
     onSurfaceVariant = SlateTextSecondary,
     error = CriticalRed,
-    onError = Color(0xFF140909),
+    onError = Color.White,
     outline = SlateTextMuted,
-    outlineVariant = Color(0x29DCE0E4)
+    outlineVariant = Color(0x26FFFFFF)
 )
 
 val PearlColorScheme = lightColorScheme(
-    primary = Color(0xFF111315),
-    onPrimary = Color(0xFFF1F0EB),
-    primaryContainer = Color(0xFFE5E4DF),
-    onPrimaryContainer = Color(0xFF17191B),
-    secondary = Color(0xFF44484B),
-    onSecondary = Color(0xFFF1F0EB),
-    background = Color(0xFFF1F0EB),
-    onBackground = Color(0xFF17191B),
-    surface = Color(0xFFFBFAF6),
-    onSurface = Color(0xFF17191B),
-    surfaceVariant = Color(0xFFE6E4DE),
-    onSurfaceVariant = Color(0xFF666A6D),
-    error = Color(0xFF985D5D),
+    primary = Color(0xFF09090B),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFE4E4E7),
+    onPrimaryContainer = Color(0xFF09090B),
+    secondary = Color(0xFF1E6F3E),
+    onSecondary = Color.White,
+    background = Color(0xFFF8F8F8),
+    onBackground = Color(0xFF09090B),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF09090B),
+    surfaceVariant = Color(0xFFEEEEF0),
+    onSurfaceVariant = Color(0xFF5C5C64),
+    error = Color(0xFF9B2C2C),
     onError = Color.White,
-    outline = Color(0xFF77797B),
-    outlineVariant = Color(0x241E2226)
+    outline = Color(0xFF71717A),
+    outlineVariant = Color(0x18000000)
 )
 
 private val Editorial = FontFamily.SansSerif
@@ -200,64 +201,13 @@ fun BreachShieldTheme(
 ) {
     val target = if (darkTheme) LiquidGlassColorScheme else PearlColorScheme
     val targetSemantic = if (darkTheme) DarkSemanticColors else LightSemanticColors
-    val animSpec = tween<Color>(420)
-
-    val background by animateColorAsState(target.background, animSpec, label = "themeBackground")
-    val surface by animateColorAsState(target.surface, animSpec, label = "themeSurface")
-    val surfaceVariant by animateColorAsState(target.surfaceVariant, animSpec, label = "themeSurfaceVariant")
-    val primary by animateColorAsState(target.primary, animSpec, label = "themePrimary")
-    val primaryContainer by animateColorAsState(target.primaryContainer, animSpec, label = "themePrimaryContainer")
-    val onPrimaryContainer by animateColorAsState(target.onPrimaryContainer, animSpec, label = "themeOnPrimaryContainer")
-    val secondary by animateColorAsState(target.secondary, animSpec, label = "themeSecondary")
-    val onSurface by animateColorAsState(target.onSurface, animSpec, label = "themeText")
-    val onSurfaceVariant by animateColorAsState(target.onSurfaceVariant, animSpec, label = "themeSecondaryText")
-    val outline by animateColorAsState(target.outline, animSpec, label = "themeOutline")
-    val outlineVariant by animateColorAsState(target.outlineVariant, animSpec, label = "themeOutlineVariant")
-    val error by animateColorAsState(target.error, animSpec, label = "themeError")
-
-    val success by animateColorAsState(targetSemantic.success, animSpec, label = "semSuccess")
-    val warning by animateColorAsState(targetSemantic.warning, animSpec, label = "semWarning")
-    val critical by animateColorAsState(targetSemantic.critical, animSpec, label = "semCritical")
-    val accentCyan by animateColorAsState(targetSemantic.accentCyan, animSpec, label = "semCyan")
-    val accentIndigo by animateColorAsState(targetSemantic.accentIndigo, animSpec, label = "semIndigo")
-    val hairline by animateColorAsState(targetSemantic.hairline, animSpec, label = "semHairline")
-    val subtleFill by animateColorAsState(targetSemantic.subtleFill, animSpec, label = "semSubtle")
-    val glassFill by animateColorAsState(targetSemantic.glassFill, animSpec, label = "semGlass")
-    val glassBlurTint by animateColorAsState(targetSemantic.glassBlurTint, animSpec, label = "semBlurTint")
-    val glassBorderTop by animateColorAsState(targetSemantic.glassBorderTop, animSpec, label = "semGlassTop")
-    val glassBorderBottom by animateColorAsState(targetSemantic.glassBorderBottom, animSpec, label = "semGlassBot")
 
     CompositionLocalProvider(
         LocalDarkTheme provides darkTheme,
-        LocalSemanticColors provides BreachSemanticColors(
-            success = success,
-            warning = warning,
-            critical = critical,
-            accentCyan = accentCyan,
-            accentIndigo = accentIndigo,
-            hairline = hairline,
-            subtleFill = subtleFill,
-            glassFill = glassFill,
-            glassBlurTint = glassBlurTint,
-            glassBorderTop = glassBorderTop,
-            glassBorderBottom = glassBorderBottom
-        )
+        LocalSemanticColors provides targetSemantic
     ) {
         MaterialTheme(
-            colorScheme = target.copy(
-                background = background,
-                surface = surface,
-                surfaceVariant = surfaceVariant,
-                primary = primary,
-                primaryContainer = primaryContainer,
-                onPrimaryContainer = onPrimaryContainer,
-                secondary = secondary,
-                onSurface = onSurface,
-                onSurfaceVariant = onSurfaceVariant,
-                outline = outline,
-                outlineVariant = outlineVariant,
-                error = error
-            ),
+            colorScheme = target,
             typography = CyberTypography,
             content = content
         )

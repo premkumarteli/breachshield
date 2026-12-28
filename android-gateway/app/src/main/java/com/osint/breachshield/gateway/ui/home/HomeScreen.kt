@@ -23,8 +23,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,6 +73,7 @@ import ir.ehsannarmani.compose_charts.models.LabelHelperProperties
 import ir.ehsannarmani.compose_charts.models.Line
 import ir.ehsannarmani.compose_charts.models.PopupProperties
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onNavigateToUsers: () -> Unit,
@@ -240,15 +243,21 @@ fun HomeScreen(
                 }
             )
 
-            LazyColumn(
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = viewModel::fetchOverview,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 158.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 158.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
                 item {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -355,7 +364,7 @@ fun HomeScreen(
                             SignalCounterMetric(
                                 label = "Sessions",
                                 count = metrics?.activeUsersCount,
-                                accent = semantic.accentCyan,
+                                accent = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .weight(1f)
                                     .tactilePress { onNavigateToUsers() }
@@ -370,18 +379,32 @@ fun HomeScreen(
                             ) {
                                 Text(
                                     text = if (metrics != null) "${metrics.gatewaysOnline}/${metrics.gatewaysTotal}" else "—",
-                                    color = semantic.success,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.Bold,
                                     style = TextStyle(fontFeatureSettings = "tnum")
                                 )
-                                Text("Relays", color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    if ((metrics?.gatewaysOnline ?: 0) > 0) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(6.dp)
+                                                .clip(CircleShape)
+                                                .background(semantic.success)
+                                        )
+                                    }
+                                    Text("Relays", color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+                                }
                             }
                             MetricDivider()
                             SignalCounterMetric(
                                 label = "Alerts",
                                 count = metrics?.activeAlertsCount,
-                                accent = if ((metrics?.activeAlertsCount ?: 0) > 0) semantic.warning else MaterialTheme.colorScheme.onSurface,
+                                accent = MaterialTheme.colorScheme.onSurface,
+                                dotColor = if ((metrics?.activeAlertsCount ?: 0) > 0) semantic.warning else null,
                                 modifier = Modifier
                                     .weight(1f)
                                     .tactilePress { onNavigateToAlerts() }
@@ -440,6 +463,7 @@ fun HomeScreen(
                 }
             }
             }
+            }
         }
     }
 }
@@ -461,6 +485,7 @@ private fun SignalCounterMetric(
     label: String,
     count: Int?,
     accent: Color,
+    dotColor: Color? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -469,7 +494,20 @@ private fun SignalCounterMetric(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         AnimatedMetricCounter(value = count, color = accent, fontSize = 22.sp)
-        Text(label, color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (dotColor != null) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(dotColor)
+                )
+            }
+            Text(label, color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+        }
     }
 }
 
@@ -538,25 +576,26 @@ private fun BezierActivityCard(
             )
         } else {
             val chartPoints = if (doubleValues.size == 1) listOf(0.0, doubleValues.first()) else doubleValues
-            LineChart(
+    val chartStrokeColor = onSurfaceColor
+    LineChart(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(126.dp),
-                data = remember(chartPoints, semantic.accentCyan) {
+                data = remember(chartPoints, chartStrokeColor) {
                     listOf(
                         Line(
                             label = "SMS",
                             values = chartPoints,
-                            color = SolidColor(semantic.accentCyan),
-                            firstGradientFillColor = semantic.accentCyan.copy(alpha = 0.28f),
+                            color = SolidColor(chartStrokeColor),
+                            firstGradientFillColor = chartStrokeColor.copy(alpha = 0.16f),
                             secondGradientFillColor = Color.Transparent,
                             strokeAnimationSpec = tween(900),
                             gradientAnimationDelay = 200,
-                            drawStyle = DrawStyle.Stroke(width = 2.4.dp),
+                            drawStyle = DrawStyle.Stroke(width = 2.2.dp),
                             dotProperties = DotProperties(
                                 enabled = true,
                                 radius = 3.dp,
-                                color = SolidColor(semantic.accentCyan),
+                                color = SolidColor(chartStrokeColor),
                                 strokeWidth = 1.5.dp,
                                 strokeColor = SolidColor(surfaceColor)
                             )

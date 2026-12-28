@@ -100,7 +100,7 @@ fun FloatingBottomBar(
                 label = "v10DockIndicatorOffset"
             )
 
-            // Sliding translucent lens behind active tab
+            // Sliding monochrome glass lens behind active tab
             Box(
                 modifier = Modifier
                     .offset(x = indicatorOffset)
@@ -108,11 +108,11 @@ fun FloatingBottomBar(
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(22.dp))
                     .background(
-                        if (dark) Color(0x21E1E6EC) else Color(0xA8FFFFFF)
+                        if (dark) Color(0x24FFFFFF) else Color(0x12000000)
                     )
                     .border(
                         width = 1.dp,
-                        color = if (dark) Color(0x38EEF1F4) else Color(0xEBFFFFFF),
+                        color = if (dark) Color(0x38FFFFFF) else Color(0x22000000),
                         shape = RoundedCornerShape(22.dp)
                     )
             )

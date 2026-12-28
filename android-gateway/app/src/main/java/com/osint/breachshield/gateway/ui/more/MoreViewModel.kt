@@ -144,7 +144,29 @@ class MoreViewModel @Inject constructor(
                 if (res.success) {
                     loadAll()
                 }
-            } catch (e: Exception) {}
+            } catch (e: Exception) {
+                _statusMessage.value = "Failed to resolve alert: ${NetworkErrorParser.parse(e)}"
+            }
+        }
+    }
+
+    fun resolveAllAlerts() {
+        val token = preferenceManager.getAdminToken() ?: return
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val res = api.resolveAllAlerts("Bearer $token")
+                if (res.success) {
+                    _statusMessage.value = res.message ?: "Resolved ${res.resolvedCount} alerts."
+                    loadAll()
+                } else {
+                    _statusMessage.value = res.error ?: "Failed to resolve all alerts."
+                }
+            } catch (e: Exception) {
+                _statusMessage.value = "Failed to resolve alerts: ${NetworkErrorParser.parse(e)}"
+            } finally {
+                _isLoading.value = false
+            }
         }
     }
 

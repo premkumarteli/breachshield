@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ fun AlertsScreen(
     viewModel: MoreViewModel = hiltViewModel()
 ) {
     val alerts by viewModel.alerts.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
     val activeAlerts = alerts.filter { !it.acknowledged }
     val semantic = LocalSemanticColors.current
 
@@ -38,22 +40,38 @@ fun AlertsScreen(
                     title = { Text("System Alerts (${activeAlerts.size})", color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            AppIcon(AppIconType.ArrowLeft, Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
+                            AppIcon(AppIconType.ArrowLeft, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurface)
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.85f))
+                    actions = {
+                        if (activeAlerts.isNotEmpty()) {
+                            TextButton(
+                                onClick = viewModel::resolveAllAlerts,
+                                enabled = !isLoading
+                            ) {
+                                Text("Resolve All", color = semantic.success, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.92f))
                 )
             },
             containerColor = Color.Transparent
         ) { padding ->
-            LazyColumn(
+            PullToRefreshBox(
+                isRefreshing = isLoading,
+                onRefresh = viewModel::loadAll,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 40.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp),
+                    contentPadding = PaddingValues(top = 16.dp, bottom = 40.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
                 if (activeAlerts.isEmpty()) {
                     item {
                         GlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -101,6 +119,7 @@ fun AlertsScreen(
                         }
                     }
                 }
+            }
             }
         }
     }

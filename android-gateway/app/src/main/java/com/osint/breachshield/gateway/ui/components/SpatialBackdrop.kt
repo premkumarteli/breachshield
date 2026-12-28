@@ -76,12 +76,8 @@ fun AmbientCyberCanvas(
             val cx = w * 0.50f
             val cy = h * 0.85f + driftY.dp.toPx()
 
-            // Soft neutral luminance floor beneath the fingerprint ridges
-            val haloColor = if (dark) {
-                Color(0x16CDD6DE)
-            } else {
-                Color(0x14464E56)
-            }
+            // Neutral grayscale floor beneath fingerprint ridges
+            val haloColor = if (dark) Color(0x10FFFFFF) else Color(0x0A000000)
             drawOval(
                 brush = Brush.radialGradient(
                     colors = listOf(haloColor, Color.Transparent),
@@ -93,7 +89,7 @@ fun AmbientCyberCanvas(
             )
 
             // Concentric perspective-tilted fingerprint ridge relief
-            val ridgeBase = if (dark) Color(0xFFE1E6EB) else Color(0xFF363D44)
+            val ridgeBase = if (dark) Color(0xFFFFFFFF) else Color(0xFF000000)
             val strokePx = 1.05.dp.toPx()
             val ringCount = 26
             val baseStep = w * 0.033f

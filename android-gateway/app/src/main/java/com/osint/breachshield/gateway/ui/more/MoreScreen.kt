@@ -81,33 +81,42 @@ fun MoreScreen(
     }
 
     AmbientCyberCanvas {
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 158.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            item {
-                Column {
-                    Text(
-                        text = "CONTROL CENTER",
-                        color = MaterialTheme.colorScheme.outline,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 1.2.sp
-                    )
-                    Text(
-                        text = "System Hub",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = "CONTROL CENTER",
+                    color = MaterialTheme.colorScheme.outline,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 1.6.sp
+                )
+                Text(
+                    text = "System Hub",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.8).sp
+                )
             }
+
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp),
+                contentPadding = PaddingValues(top = 6.dp, bottom = 158.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
 
             item {
                 SectionTitle("PERIMETER SECURITY")
@@ -204,6 +213,7 @@ fun MoreScreen(
                         isDestructive = true
                     )
                 }
+            }
             }
         }
     }

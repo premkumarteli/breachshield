@@ -117,10 +117,29 @@ function resolveAlert(alertId, resolvedBy = 'ADMIN') {
   return false;
 }
 
+function resolveAllAlerts(resolvedBy = 'ADMIN') {
+  const now = Date.now();
+  let count = 0;
+  for (const alert of alerts) {
+    if (!alert.acknowledged) {
+      alert.acknowledged = true;
+      alert.resolvedAt = now;
+      alert.resolvedBy = resolvedBy;
+      count += 1;
+    }
+  }
+  if (count > 0) {
+    saveData();
+    logActivity(resolvedBy, 'RESOLVE_ALL_ALERTS', `${count} alert(s)`, 'SUCCESS', { count });
+  }
+  return count;
+}
+
 module.exports = {
   logActivity,
   addAlert,
   resolveAlert,
+  resolveAllAlerts,
   getAuditLogs,
   getAlerts
 };

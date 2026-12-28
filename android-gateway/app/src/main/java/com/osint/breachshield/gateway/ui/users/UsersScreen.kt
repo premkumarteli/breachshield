@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +40,7 @@ fun UsersScreen(
     val activeUsers by viewModel.filteredActiveUsers.collectAsState()
     val userHistory by viewModel.filteredUserHistory.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
     val actionFeedback by viewModel.actionFeedback.collectAsState()
     val semantic = LocalSemanticColors.current
 
@@ -125,47 +127,44 @@ fun UsersScreen(
     }
 
     AmbientCyberCanvas {
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 158.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "IDENTITY / SESSIONS",
-                            color = MaterialTheme.colorScheme.outline,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 1.6.sp
-                        )
-                        Text(
-                            text = "Sessions",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = (-0.8).sp
-                        )
-                    }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "IDENTITY / SESSIONS",
+                        color = MaterialTheme.colorScheme.outline,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 1.6.sp
+                    )
+                    Text(
+                        text = "Sessions",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.8).sp
+                    )
+                }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        IconButton(onClick = viewModel::fetchUsers) {
-                            AppIcon(AppIconType.Refresh, Modifier.size(18.dp), MaterialTheme.colorScheme.onSurface)
-                        }
-                        if (currentTab == UserTab.ACTIVE) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconButton(onClick = viewModel::fetchUsers) {
+                        AppIcon(AppIconType.Refresh, Modifier.size(18.dp), MaterialTheme.colorScheme.onSurface)
+                    }
+                    if (currentTab == UserTab.ACTIVE) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
@@ -181,10 +180,25 @@ fun UsersScreen(
                                 fontFamily = FontFamily.Monospace
                             )
                         }
-                        }
                     }
                 }
             }
+
+            PullToRefreshBox(
+                isRefreshing = isLoading,
+                onRefresh = viewModel::fetchUsers,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 158.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
 
             if (actionFeedback != null) {
                 item {
@@ -218,7 +232,7 @@ fun UsersScreen(
                         .fillMaxWidth()
                         .liquidGlass(
                             shape = RoundedCornerShape(20.dp),
-                            elevation = 4.dp,
+                            elevation = 0.dp,
                             hasSheen = false,
                             useLiveBlur = true
                         )
@@ -433,6 +447,8 @@ fun UsersScreen(
                     }
                 }
             }
+            }
+        }
         }
     }
 }

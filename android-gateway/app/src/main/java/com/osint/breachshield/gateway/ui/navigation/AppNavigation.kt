@@ -257,7 +257,7 @@ private fun ThemeRevealOverlay(
             progress.snapTo(0f)
             progress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
             )
             visible = false
         }
@@ -269,9 +269,9 @@ private fun ThemeRevealOverlay(
             val maxRadius = hypot(size.width, size.height)
             val radius = (maxRadius * p).coerceAtLeast(1f)
             val origin = toggleOrigin ?: Offset(size.width - 80.dp.toPx(), 96.dp.toPx())
-            val waveAlpha = (1f - p) * 0.24f
-            val baseTone = if (darkTheme) Color(0xFF050607) else Color(0xFFF1F0EB)
-            val rimTone = if (darkTheme) Color(0xFFE7E4DC) else Color(0xFF55595D)
+            val waveAlpha = (1f - p) * 0.16f
+            val baseTone = if (darkTheme) Color(0xFF000000) else Color(0xFFF6F6F7)
+            val rimTone = if (darkTheme) Color(0xFFFFFFFF) else Color(0xFF09090B)
 
             drawCircle(
                 brush = Brush.radialGradient(

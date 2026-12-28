@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,7 @@ fun GatewaysScreen(
     val gateways by viewModel.gateways.collectAsState()
     val smsMetrics by viewModel.smsMetrics.collectAsState()
     val recentSmsLogs by viewModel.recentSmsLogs.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
     val isRegistered by viewModel.isThisDeviceRegistered.collectAsState()
     val isRegistering by viewModel.isRegisteringDevice.collectAsState()
     val actionMessage by viewModel.actionMessage.collectAsState()
@@ -130,56 +132,69 @@ fun GatewaysScreen(
     }
 
     AmbientCyberCanvas {
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 158.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "HARDWARE RELAYS",
-                            color = MaterialTheme.colorScheme.outline,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 1.2.sp
-                        )
-                        Text(
-                            text = "GSM Gateways",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "HARDWARE RELAYS",
+                        color = MaterialTheme.colorScheme.outline,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 1.6.sp
+                    )
+                    Text(
+                        text = "GSM Gateways",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.8).sp
+                    )
+                }
 
-                    val onlineColor = if (totalOnline > 0) semantic.success else semantic.critical
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(onlineColor.copy(alpha = 0.14f))
-                            .border(1.dp, onlineColor.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = "$totalOnline Online / $totalGateways Total",
-                            color = onlineColor,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
+                val onlineColor = if (totalOnline > 0) semantic.success else semantic.critical
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(onlineColor.copy(alpha = 0.14f))
+                        .border(1.dp, onlineColor.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = "$totalOnline Online / $totalGateways Total",
+                        color = onlineColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
                 }
             }
+
+            PullToRefreshBox(
+                isRefreshing = isLoading,
+                onRefresh = viewModel::refreshAll,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 158.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
 
             item {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -451,6 +466,8 @@ fun GatewaysScreen(
                     }
                 }
             }
+            }
+        }
         }
     }
 }

@@ -24,6 +24,7 @@ const {
   logActivity, 
   addAlert, 
   resolveAlert, 
+  resolveAllAlerts,
   getAuditLogs, 
   getAlerts 
 } = require('../services/auditService');
@@ -486,6 +487,20 @@ router.get('/alerts', requireAdminToken, (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch alerts' });
+  }
+});
+
+// 13a. POST /api/admin/alerts/resolve-all (Bulk acknowledge all active alerts)
+router.post('/alerts/resolve-all', requireAdminToken, (req, res) => {
+  try {
+    const resolvedCount = resolveAllAlerts(req.adminUser?.email || 'ADMIN');
+    res.json({
+      success: true,
+      resolvedCount,
+      message: resolvedCount > 0 ? `Resolved ${resolvedCount} active alert(s).` : 'No unresolved alerts.'
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 
