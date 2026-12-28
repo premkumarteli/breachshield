@@ -23,6 +23,7 @@ export default function AIIntelligenceCards({ analytics, auditLedger, blockchain
 
   const exposure = analytics?.exposure || null;
   const mlRisk = exposure?.mlRisk || null;
+  const sevMeta = exposure?.severity || null;
   const aiAnalysis = analytics?.aiAnalysis || null;
   const urlAnalyses = aiAnalysis?.url_analyses || [];
   const xgb = mlRisk?.xgboost || aiAnalysis?.xgboost_analysis || null;
@@ -80,19 +81,19 @@ export default function AIIntelligenceCards({ analytics, auditLedger, blockchain
 
   return (
     <div className="ai-intelligence-container" style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-      {/* 1. ML-Based Risk Score Breakdown */}
+      {/* 1. Severity Model & ML Reference Attribution */}
       {mlRisk && (
         <div className="ai-card" style={{ ...cardStyle, borderColor: 'rgba(168, 85, 247, 0.35)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
             <h3 style={{ color: '#c084fc', margin: 0, fontSize: '16px' }}>
-              ML Risk Scoring &amp; Model Attribution
+              Risk Scoring &amp; ML Model Reference
             </h3>
             <span style={{
               fontSize: '11px',
               padding: '3px 10px',
               borderRadius: '999px',
-              background: mlRisk.scoringMode === 'ML_ENSEMBLE_HYBRID' ? 'rgba(168, 85, 247, 0.18)' : 'rgba(148, 163, 184, 0.15)',
-              color: mlRisk.scoringMode === 'ML_ENSEMBLE_HYBRID' ? '#d8b4fe' : '#94a3b8',
+              background: (mlRisk.scoringMode === 'SEVERITY_MODEL_V1' || mlRisk.scoringMode === 'ML_ENSEMBLE_HYBRID') ? 'rgba(168, 85, 247, 0.18)' : 'rgba(148, 163, 184, 0.15)',
+              color: (mlRisk.scoringMode === 'SEVERITY_MODEL_V1' || mlRisk.scoringMode === 'ML_ENSEMBLE_HYBRID') ? '#d8b4fe' : '#94a3b8',
               border: '1px solid rgba(168, 85, 247, 0.3)'
             }}>
               {mlRisk.scoringMode || 'HEURISTIC_FALLBACK'}
@@ -100,21 +101,32 @@ export default function AIIntelligenceCards({ analytics, auditLedger, blockchain
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginBottom: '12px' }}>
+            {sevMeta && (
+              <div style={subPanelStyle}>
+                <div style={{ color: '#94a3b8', fontSize: '11px' }}>SEVERITY MODEL (PRIMARY)</div>
+                <div style={{ color: '#22d3ee', fontSize: '20px', fontWeight: 'bold', marginTop: '4px' }}>
+                  {exposure?.score ?? 0}/100 ({exposure?.riskLevel || 'LOW'})
+                </div>
+                <div style={{ color: '#cbd5e1', fontSize: '11px', marginTop: '2px' }}>
+                  {sevMeta.model} • expected {sevMeta.expected}/4{sevMeta.guardrailApplied ? ' • guardrail' : ''}
+                </div>
+              </div>
+            )}
             <div style={subPanelStyle}>
-              <div style={{ color: '#94a3b8', fontSize: '11px' }}>ML ENSEMBLE SCORE</div>
+              <div style={{ color: '#94a3b8', fontSize: '11px' }}>ML ENSEMBLE (REFERENCE)</div>
               <div style={{ color: '#c084fc', fontSize: '20px', fontWeight: 'bold', marginTop: '4px' }}>
-                {mlRisk.mlScore !== null && mlRisk.mlScore !== undefined ? `${mlRisk.mlScore}/100` : 'Fallback Only'}
+                {mlRisk.mlScore !== null && mlRisk.mlScore !== undefined ? `${mlRisk.mlScore}/100` : 'Unavailable'}
               </div>
               {mlRisk.mlSeverity && (
                 <div style={{ color: '#cbd5e1', fontSize: '11px', marginTop: '2px' }}>Severity: {mlRisk.mlSeverity}</div>
               )}
             </div>
             <div style={subPanelStyle}>
-              <div style={{ color: '#94a3b8', fontSize: '11px' }}>DETERMINISTIC PII SCORE</div>
+              <div style={{ color: '#94a3b8', fontSize: '11px' }}>REGEX HEURISTIC BASELINE</div>
               <div style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 'bold', marginTop: '4px' }}>
                 {mlRisk.heuristicScore ?? exposure?.score ?? 0}/100
               </div>
-              <div style={{ color: '#cbd5e1', fontSize: '11px', marginTop: '2px' }}>Regex + Entity Correlation</div>
+              <div style={{ color: '#cbd5e1', fontSize: '11px', marginTop: '2px' }}>Pattern + Entity Correlation</div>
             </div>
             {xgb?.success && (
               <div style={subPanelStyle}>

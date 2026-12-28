@@ -1,0 +1,38 @@
+{
+ "n_labels": 250,
+ "label_counts": {
+  "1": 41,
+  "2": 117,
+  "3": 56,
+  "4": 36
+ },
+ "baseline_majority_class": {
+  "accuracy": 0.468,
+  "mae": 0.676,
+  "qwk": 0.0,
+  "macro_f1": 0.15940054495912806,
+  "within_one_level": 0.856
+ },
+ "baseline_old_rubric": {
+  "accuracy": 0.484,
+  "mae": 0.568,
+  "qwk": 0.5429914474113731,
+  "macro_f1": 0.5034076452381062,
+  "within_one_level": 0.948
+ },
+ "cv_ridge_nonneg": {
+  "accuracy": 0.713,
+  "mae": 0.303,
+  "qwk": 0.765,
+  "macro_f1": 0.68,
+  "within_one_level": 0.984
+ },
+ "cv_ridge_nonneg_with_guardrail": {
+  "accuracy": 0.713,
+  "mae": 0.295,
+  "qwk": 0.783,
+  "macro_f1": 0.679,
+  "within_one_level": 0.992
+ },
+ "cv_protocol": "repeated stratified 5-fold x4 on the 250 labels (each breach is one row; no row appears in both train and test)"
+}

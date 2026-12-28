@@ -1,0 +1,1006 @@
+{
+ "description": "Single-rater severity labels (1 Low, 2 Moderate, 3 High, 4 Severe) for 250 HIBP catalog breaches, assigned from the breach description and data classes under the rubric in SEVERITY_RUBRIC.md, WITHOUT looking at the old rubric score. Needs second/third rater validation.",
+ "rater": "Claude (single rater)",
+ "labels": [
+  {
+   "name": "YouNow",
+   "label": 1
+  },
+  {
+   "name": "AtlasQuantum",
+   "label": 3
+  },
+  {
+   "name": "Dodonew",
+   "label": 1
+  },
+  {
+   "name": "CardingMafiaDec2021",
+   "label": 2
+  },
+  {
+   "name": "LeSlipFrancais",
+   "label": 2
+  },
+  {
+   "name": "FreeMobile",
+   "label": 4
+  },
+  {
+   "name": "Roblox",
+   "label": 1
+  },
+  {
+   "name": "GlendaleCommunityCollege",
+   "label": 4
+  },
+  {
+   "name": "Mashable",
+   "label": 1
+  },
+  {
+   "name": "Warmane",
+   "label": 2
+  },
+  {
+   "name": "Minefield",
+   "label": 2
+  },
+  {
+   "name": "CreamsCafe",
+   "label": 2
+  },
+  {
+   "name": "Otelier",
+   "label": 3
+  },
+  {
+   "name": "ShareThis",
+   "label": 2
+  },
+  {
+   "name": "AmartFurniture",
+   "label": 2
+  },
+  {
+   "name": "Dailymotion",
+   "label": 1
+  },
+  {
+   "name": "Coachella",
+   "label": 2
+  },
+  {
+   "name": "ShopBack",
+   "label": 2
+  },
+  {
+   "name": "YoteprestoCom",
+   "label": 1
+  },
+  {
+   "name": "CFGI",
+   "label": 2
+  },
+  {
+   "name": "UnrealEngine",
+   "label": 2
+  },
+  {
+   "name": "LandAirSea",
+   "label": 3
+  },
+  {
+   "name": "Chegg",
+   "label": 3
+  },
+  {
+   "name": "SoundCloud",
+   "label": 1
+  },
+  {
+   "name": "NonNudeGirls",
+   "label": 3
+  },
+  {
+   "name": "Spirol",
+   "label": 2
+  },
+  {
+   "name": "DriveSure",
+   "label": 2
+  },
+  {
+   "name": "KodiFoundation",
+   "label": 2
+  },
+  {
+   "name": "ArmorGames",
+   "label": 2
+  },
+  {
+   "name": "Nulled",
+   "label": 3
+  },
+  {
+   "name": "BitView",
+   "label": 2
+  },
+  {
+   "name": "ExploitIn",
+   "label": 3
+  },
+  {
+   "name": "EatStreet",
+   "label": 3
+  },
+  {
+   "name": "Xbox-Scene",
+   "label": 2
+  },
+  {
+   "name": "LDLC",
+   "label": 2
+  },
+  {
+   "name": "Baydoner",
+   "label": 4
+  },
+  {
+   "name": "PaySystemTech",
+   "label": 4
+  },
+  {
+   "name": "IIMJobs",
+   "label": 3
+  },
+  {
+   "name": "Weee",
+   "label": 2
+  },
+  {
+   "name": "D3scene",
+   "label": 2
+  },
+  {
+   "name": "GenesisMarket",
+   "label": 4
+  },
+  {
+   "name": "Gemplex",
+   "label": 2
+  },
+  {
+   "name": "Warframe",
+   "label": 2
+  },
+  {
+   "name": "CarMax",
+   "label": 2
+  },
+  {
+   "name": "Benchmark",
+   "label": 2
+  },
+  {
+   "name": "LinkedInScrape2023",
+   "label": 1
+  },
+  {
+   "name": "Scholastic",
+   "label": 2
+  },
+  {
+   "name": "DietCom",
+   "label": 4
+  },
+  {
+   "name": "SchoolDistrict42",
+   "label": 1
+  },
+  {
+   "name": "Ulmon",
+   "label": 2
+  },
+  {
+   "name": "Slickwraps",
+   "label": 2
+  },
+  {
+   "name": "GetRevengeOnYourEx",
+   "label": 4
+  },
+  {
+   "name": "Astoria",
+   "label": 4
+  },
+  {
+   "name": "AllegedATT",
+   "label": 4
+  },
+  {
+   "name": "SplitVPN",
+   "label": 3
+  },
+  {
+   "name": "MemeChat",
+   "label": 1
+  },
+  {
+   "name": "OrderSnapp",
+   "label": 2
+  },
+  {
+   "name": "MuslimDirectory",
+   "label": 3
+  },
+  {
+   "name": "BreachForums2025",
+   "label": 2
+  },
+  {
+   "name": "HealthNowNetworks",
+   "label": 4
+  },
+  {
+   "name": "PayAsUGym",
+   "label": 3
+  },
+  {
+   "name": "CyberServe",
+   "label": 4
+  },
+  {
+   "name": "EverybodyEdits",
+   "label": 1
+  },
+  {
+   "name": "Hurb",
+   "label": 3
+  },
+  {
+   "name": "Toumei",
+   "label": 2
+  },
+  {
+   "name": "BreachForums",
+   "label": 2
+  },
+  {
+   "name": "CSDN",
+   "label": 3
+  },
+  {
+   "name": "Tigo",
+   "label": 2
+  },
+  {
+   "name": "Zynga",
+   "label": 2
+  },
+  {
+   "name": "RosebuttBoard",
+   "label": 3
+  },
+  {
+   "name": "Gab",
+   "label": 2
+  },
+  {
+   "name": "Rambler",
+   "label": 3
+  },
+  {
+   "name": "MSI",
+   "label": 2
+  },
+  {
+   "name": "Battlefy",
+   "label": 1
+  },
+  {
+   "name": "Bestialitysextaboo",
+   "label": 3
+  },
+  {
+   "name": "Rightbiz",
+   "label": 2
+  },
+  {
+   "name": "ZadigVoltaire",
+   "label": 2
+  },
+  {
+   "name": "Dangdang",
+   "label": 1
+  },
+  {
+   "name": "7k7k",
+   "label": 3
+  },
+  {
+   "name": "GoldSilver",
+   "label": 4
+  },
+  {
+   "name": "GunAuction",
+   "label": 4
+  },
+  {
+   "name": "NurseryCam",
+   "label": 1
+  },
+  {
+   "name": "NaughtyAmerica",
+   "label": 3
+  },
+  {
+   "name": "Appen",
+   "label": 2
+  },
+  {
+   "name": "LeadHunter",
+   "label": 2
+  },
+  {
+   "name": "AdvanceAutoParts",
+   "label": 2
+  },
+  {
+   "name": "KinoKong",
+   "label": 2
+  },
+  {
+   "name": "RobloxDeveloperConference2024",
+   "label": 1
+  },
+  {
+   "name": "APOIAse",
+   "label": 2
+  },
+  {
+   "name": "QatarNationalBank",
+   "label": 4
+  },
+  {
+   "name": "RedDoorz",
+   "label": 2
+  },
+  {
+   "name": "Hakko",
+   "label": 3
+  },
+  {
+   "name": "KitchenPal",
+   "label": 2
+  },
+  {
+   "name": "Gravatar",
+   "label": 1
+  },
+  {
+   "name": "Wishbone2020",
+   "label": 3
+  },
+  {
+   "name": "Kemper",
+   "label": 3
+  },
+  {
+   "name": "LiveAuctioneers",
+   "label": 3
+  },
+  {
+   "name": "Storenvy",
+   "label": 3
+  },
+  {
+   "name": "Dragonica",
+   "label": 1
+  },
+  {
+   "name": "Lanwar",
+   "label": 3
+  },
+  {
+   "name": "LinkedInScrape",
+   "label": 1
+  },
+  {
+   "name": "Vastaamo",
+   "label": 4
+  },
+  {
+   "name": "Badoo",
+   "label": 3
+  },
+  {
+   "name": "WifeLovers",
+   "label": 3
+  },
+  {
+   "name": "SuperVPNGeckoVPN",
+   "label": 3
+  },
+  {
+   "name": "Zoosk2020",
+   "label": 4
+  },
+  {
+   "name": "SweClockers",
+   "label": 2
+  },
+  {
+   "name": "Audi",
+   "label": 4
+  },
+  {
+   "name": "Bookchor",
+   "label": 3
+  },
+  {
+   "name": "Aptoide",
+   "label": 3
+  },
+  {
+   "name": "BCDTravel",
+   "label": 2
+  },
+  {
+   "name": "UC",
+   "label": 4
+  },
+  {
+   "name": "VTech",
+   "label": 4
+  },
+  {
+   "name": "Mac-Torrents",
+   "label": 2
+  },
+  {
+   "name": "Elanic",
+   "label": 1
+  },
+  {
+   "name": "MMGFusion",
+   "label": 3
+  },
+  {
+   "name": "BrandNewTube",
+   "label": 3
+  },
+  {
+   "name": "InterConSecurity",
+   "label": 2
+  },
+  {
+   "name": "MoreleNet",
+   "label": 2
+  },
+  {
+   "name": "CloudPets",
+   "label": 3
+  },
+  {
+   "name": "DoxbinTOoDA",
+   "label": 2
+  },
+  {
+   "name": "ixigo",
+   "label": 3
+  },
+  {
+   "name": "Beckett",
+   "label": 2
+  },
+  {
+   "name": "PropTiger",
+   "label": 2
+  },
+  {
+   "name": "MeetMindful",
+   "label": 4
+  },
+  {
+   "name": "SitePoint",
+   "label": 1
+  },
+  {
+   "name": "Digimon",
+   "label": 2
+  },
+  {
+   "name": "Ubook",
+   "label": 1
+  },
+  {
+   "name": "DecoratingTheHouse",
+   "label": 2
+  },
+  {
+   "name": "CanadaGoose",
+   "label": 3
+  },
+  {
+   "name": "AstroPID",
+   "label": 2
+  },
+  {
+   "name": "WPSandbox",
+   "label": 2
+  },
+  {
+   "name": "DCHealth",
+   "label": 4
+  },
+  {
+   "name": "SongTrivia2",
+   "label": 2
+  },
+  {
+   "name": "Adecco",
+   "label": 2
+  },
+  {
+   "name": "BloomsToday",
+   "label": 3
+  },
+  {
+   "name": "MangaDex",
+   "label": 1
+  },
+  {
+   "name": "Taobao",
+   "label": 3
+  },
+  {
+   "name": "ANPS",
+   "label": 2
+  },
+  {
+   "name": "MinecraftWorldMap",
+   "label": 2
+  },
+  {
+   "name": "CERTPolandPhish",
+   "label": 3
+  },
+  {
+   "name": "Uiggy",
+   "label": 1
+  },
+  {
+   "name": "Start",
+   "label": 1
+  },
+  {
+   "name": "Lolzteam",
+   "label": 1
+  },
+  {
+   "name": "Chatbooks",
+   "label": 2
+  },
+  {
+   "name": "Wongnai",
+   "label": 2
+  },
+  {
+   "name": "Oxfam",
+   "label": 4
+  },
+  {
+   "name": "Teespring",
+   "label": 1
+  },
+  {
+   "name": "ReadNovel",
+   "label": 2
+  },
+  {
+   "name": "LinkedIn",
+   "label": 3
+  },
+  {
+   "name": "Tianya",
+   "label": 1
+  },
+  {
+   "name": "Yonema",
+   "label": 2
+  },
+  {
+   "name": "FunnyGames",
+   "label": 2
+  },
+  {
+   "name": "Vultr",
+   "label": 1
+  },
+  {
+   "name": "CraftRise",
+   "label": 2
+  },
+  {
+   "name": "Bell2017",
+   "label": 2
+  },
+  {
+   "name": "Robinhood",
+   "label": 2
+  },
+  {
+   "name": "Banorte",
+   "label": 4
+  },
+  {
+   "name": "PDL",
+   "label": 2
+  },
+  {
+   "name": "Swvl",
+   "label": 3
+  },
+  {
+   "name": "Chess",
+   "label": 1
+  },
+  {
+   "name": "IndiaMART",
+   "label": 2
+  },
+  {
+   "name": "Ethereum",
+   "label": 2
+  },
+  {
+   "name": "MySpace",
+   "label": 2
+  },
+  {
+   "name": "NotSOCRadar",
+   "label": 1
+  },
+  {
+   "name": "BeautifulPeople",
+   "label": 4
+  },
+  {
+   "name": "Teracod",
+   "label": 2
+  },
+  {
+   "name": "CityJerks",
+   "label": 4
+  },
+  {
+   "name": "TrikSpamBotnet",
+   "label": 1
+  },
+  {
+   "name": "Evony",
+   "label": 2
+  },
+  {
+   "name": "TheFlyOnTheWall",
+   "label": 4
+  },
+  {
+   "name": "Stripchat",
+   "label": 2
+  },
+  {
+   "name": "Windows93",
+   "label": 1
+  },
+  {
+   "name": "Zooville",
+   "label": 3
+  },
+  {
+   "name": "17Media",
+   "label": 2
+  },
+  {
+   "name": "SevenRooms",
+   "label": 1
+  },
+  {
+   "name": "Experian",
+   "label": 4
+  },
+  {
+   "name": "MoodyBibleInstitute",
+   "label": 2
+  },
+  {
+   "name": "ThePostMillennial",
+   "label": 2
+  },
+  {
+   "name": "Gawker",
+   "label": 2
+  },
+  {
+   "name": "Exactis",
+   "label": 4
+  },
+  {
+   "name": "TheRealWorld",
+   "label": 2
+  },
+  {
+   "name": "DatPiff",
+   "label": 3
+  },
+  {
+   "name": "JoomlArt",
+   "label": 2
+  },
+  {
+   "name": "JobStreet",
+   "label": 4
+  },
+  {
+   "name": "AKP",
+   "label": 3
+  },
+  {
+   "name": "ExactSciences",
+   "label": 4
+  },
+  {
+   "name": "MovieBoxPro",
+   "label": 1
+  },
+  {
+   "name": "NapsGear",
+   "label": 3
+  },
+  {
+   "name": "Thingiverse",
+   "label": 2
+  },
+  {
+   "name": "Betterment",
+   "label": 2
+  },
+  {
+   "name": "ClixSense",
+   "label": 4
+  },
+  {
+   "name": "Tamodo",
+   "label": 2
+  },
+  {
+   "name": "ProgrammingForums",
+   "label": 2
+  },
+  {
+   "name": "iDTech",
+   "label": 3
+  },
+  {
+   "name": "Lazada",
+   "label": 3
+  },
+  {
+   "name": "BourseDesVols",
+   "label": 2
+  },
+  {
+   "name": "YouveBeenScraped",
+   "label": 1
+  },
+  {
+   "name": "PitneyBowes",
+   "label": 2
+  },
+  {
+   "name": "McGrawHill",
+   "label": 2
+  },
+  {
+   "name": "Funimation",
+   "label": 2
+  },
+  {
+   "name": "KMRU",
+   "label": 3
+  },
+  {
+   "name": "SHEIN",
+   "label": 2
+  },
+  {
+   "name": "BiohackMe",
+   "label": 2
+  },
+  {
+   "name": "Unigame",
+   "label": 2
+  },
+  {
+   "name": "HoustonCityCollege",
+   "label": 3
+  },
+  {
+   "name": "NamelessMalware",
+   "label": 2
+  },
+  {
+   "name": "OMGPOP",
+   "label": 2
+  },
+  {
+   "name": "ColorDating",
+   "label": 3
+  },
+  {
+   "name": "Locally",
+   "label": 3
+  },
+  {
+   "name": "Leet",
+   "label": 1
+  },
+  {
+   "name": "Hub4Tech",
+   "label": 2
+  },
+  {
+   "name": "WhiteRoom",
+   "label": 2
+  },
+  {
+   "name": "Descomplica",
+   "label": 3
+  },
+  {
+   "name": "Bhinneka",
+   "label": 2
+  },
+  {
+   "name": "VivaAir",
+   "label": 3
+  },
+  {
+   "name": "MDPI",
+   "label": 2
+  },
+  {
+   "name": "Trello",
+   "label": 1
+  },
+  {
+   "name": "Wishbone",
+   "label": 2
+  },
+  {
+   "name": "Vodafone",
+   "label": 4
+  },
+  {
+   "name": "PaddyPower",
+   "label": 3
+  },
+  {
+   "name": "Scentbird",
+   "label": 2
+  },
+  {
+   "name": "Hathway",
+   "label": 2
+  },
+  {
+   "name": "Hopamedia",
+   "label": 2
+  },
+  {
+   "name": "ThePi-Hole",
+   "label": 1
+  },
+  {
+   "name": "InstantCheckmate",
+   "label": 2
+  },
+  {
+   "name": "RaidForums",
+   "label": 2
+  },
+  {
+   "name": "MoDaCo",
+   "label": 2
+  },
+  {
+   "name": "ZenBusiness",
+   "label": 2
+  },
+  {
+   "name": "ParagonCheats",
+   "label": 1
+  },
+  {
+   "name": "Suno",
+   "label": 3
+  },
+  {
+   "name": "Evermotion",
+   "label": 2
+  },
+  {
+   "name": "MangaFox",
+   "label": 2
+  },
+  {
+   "name": "WoTLabs",
+   "label": 1
+  },
+  {
+   "name": "ExploreTalentAug2024",
+   "label": 1
+  },
+  {
+   "name": "MuslimMatch",
+   "label": 4
+  },
+  {
+   "name": "Amtrak",
+   "label": 2
+  },
+  {
+   "name": "TheGradCafe",
+   "label": 2
+  },
+  {
+   "name": "PlayCyberGames",
+   "label": 2
+  },
+  {
+   "name": "Gamigo",
+   "label": 2
+  },
+  {
+   "name": "NIUS",
+   "label": 4
+  },
+  {
+   "name": "Travelio",
+   "label": 2
+  },
+  {
+   "name": "SeniorDating",
+   "label": 3
+  },
+  {
+   "name": "7-Eleven",
+   "label": 2
+  },
+  {
+   "name": "TaiLieu",
+   "label": 2
+  },
+  {
+   "name": "boAt",
+   "label": 2
+  },
+  {
+   "name": "MastercardPricelessSpecials",
+   "label": 3
+  },
+  {
+   "name": "TravelOK",
+   "label": 2
+  },
+  {
+   "name": "JCPenney",
+   "label": 4
+  },
+  {
+   "name": "Muah",
+   "label": 4
+  }
+ ]
+}

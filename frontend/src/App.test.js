@@ -389,24 +389,16 @@ describe('ResultsPage (/results route)', () => {
     );
 
     await waitFor(() => {
-      // Check Exposure Score
       expect(screen.getByText('75')).toBeInTheDocument();
       expect(screen.getByText(/EXPOSURE LEVEL: HIGH/i)).toBeInTheDocument();
-      expect(screen.getByText(/Multiple database breach occurrences/i)).toBeInTheDocument();
-      // Entity correlation surfaced in UI
-      expect(screen.getByText(/Risk Factor Attribution/i)).toBeInTheDocument();
-      expect(screen.getAllByText(/Entity Correlation/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/What to do now/i)).toBeInTheDocument();
       expect(screen.getByText(/Records sharing fields/i)).toBeInTheDocument();
-      expect(screen.getByText(/1 record pair\(s\) share identity fields/i)).toBeInTheDocument();
     });
 
-    // Check View Mode Switcher
-    const timelineBtn = screen.getByRole('button', { name: /timeline-view/i });
-    expect(timelineBtn).toBeInTheDocument();
-
-    fireEvent.click(timelineBtn);
+    // Score, instructions, breach data and timeline share one clean page (no tabs)
+    expect(screen.queryByRole('button', { name: /timeline-view/i })).not.toBeInTheDocument();
     expect(screen.getByText(/CHRONOLOGICAL EXPOSURE TIMELINE/i)).toBeInTheDocument();
-    expect(screen.getByText(/Collection #1/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Collection #1/i).length).toBeGreaterThan(0);
   });
 
   test('renders SIMULATED badge and honest details for rule-based heuristic records', async () => {
@@ -446,15 +438,8 @@ describe('ResultsPage (/results route)', () => {
     );
 
     await waitFor(() => {
-      // Badge visible in the overview preview list
       expect(screen.getAllByText('SIMULATED').length).toBeGreaterThan(0);
-    });
-
-    // Cards view shows honest details wording on simulated records
-    const cardsBtn = screen.getByRole('button', { name: /cards-view/i });
-    fireEvent.click(cardsBtn);
-    await waitFor(() => {
-      expect(screen.getByText(/no live feed consulted/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/no live feed consulted/i).length).toBeGreaterThan(0);
     });
   });
 });
@@ -794,7 +779,7 @@ describe('Phase 5+6: /scanning, results states, and guards', () => {
       sessionStorage.setItem('osint_token', 'valid-token-123');
     });
 
-    test('full identifier is absent across every results tab (timeline, data, overview, cards)', () => {
+    test('full identifier is absent from the simplified results page and technical audit disclosure', () => {
       const { container } = render(
         <MemoryRouter initialEntries={[{ pathname: '/results', state: { result: testResult } }]}>
           <Routes>
@@ -803,32 +788,12 @@ describe('Phase 5+6: /scanning, results states, and guards', () => {
         </MemoryRouter>
       );
 
-      const checkNoFullIdentifier = () => {
-        expect(container.textContent).not.toContain('+91 98765 43210');
-        expect(container.textContent).not.toContain('9876543210');
-        expect(container.textContent).not.toContain('98765 43210');
-      };
-
-      // 1. Initial Timeline tab
-      checkNoFullIdentifier();
-
-      // 2. Data / Terminal tab
-      const dataBtn = screen.getByRole('button', { name: /terminal-view/i });
-      fireEvent.click(dataBtn);
-      checkNoFullIdentifier();
-
-      // 3. Overview tab (via compatibility button)
-      const overviewBtn = screen.getByRole('button', { name: /overview-view/i });
-      fireEvent.click(overviewBtn);
-      checkNoFullIdentifier();
-
-      // 4. Cards tab (via compatibility button)
-      const cardsBtn = screen.getByRole('button', { name: /cards-view/i });
-      fireEvent.click(cardsBtn);
-      checkNoFullIdentifier();
+      expect(container.textContent).not.toContain('+91 98765 43210');
+      expect(container.textContent).not.toContain('9876543210');
+      expect(container.textContent).not.toContain('98765 43210');
     });
 
-    test('Copy payload in Data tab sanitizes full identifier and removes bot handles & promo lines', () => {
+    test('Copy payload in technical disclosure drawer sanitizes full identifier and removes bot handles & promo lines', () => {
       let copiedText = '';
       Object.assign(navigator, {
         clipboard: {
@@ -839,7 +804,7 @@ describe('Phase 5+6: /scanning, results states, and guards', () => {
         }
       });
 
-      render(
+      const { container } = render(
         <MemoryRouter initialEntries={[{ pathname: '/results', state: { result: testResult } }]}>
           <Routes>
             <Route path="/results" element={<ResultsPage />} />
@@ -847,8 +812,9 @@ describe('Phase 5+6: /scanning, results states, and guards', () => {
         </MemoryRouter>
       );
 
-      const dataBtn = screen.getByRole('button', { name: /terminal-view/i });
-      fireEvent.click(dataBtn);
+      const detailsEl = container.querySelector('.tech-audit-disclosure');
+      expect(detailsEl).not.toBeNull();
+      fireEvent.click(detailsEl.querySelector('summary'));
 
       const copyBtn = screen.getByRole('button', { name: /copy/i });
       fireEvent.click(copyBtn);
@@ -985,8 +951,9 @@ describe('Phase 5+6: /scanning, results states, and guards', () => {
       expect(screen.getAllByText(/Records sharing fields/i).length).toBeGreaterThan(0);
       expect(container.textContent).not.toContain('Correlated Record Pair(s)');
 
-      // Label 3: "Phishing-link heuristic (URL check)"
-      expect(screen.getAllByText(/Phishing-link heuristic \(URL check\)/i).length).toBeGreaterThan(0);
+      // Technical factor attribution bars were removed from the main view
+      expect(container.querySelector('.factors-grid')).toBeNull();
+      expect(screen.getByText(/Verification, Privacy Proof & Technical Details/i)).toBeInTheDocument();
 
       // Label 4: "Exposure level" & "Exposure for"
       expect(screen.getByText(/EXPOSURE LEVEL: HIGH/i)).toBeInTheDocument();
@@ -996,13 +963,7 @@ describe('Phase 5+6: /scanning, results states, and guards', () => {
 
       // Overall number as "Indicative score" + one-line note
       expect(screen.getAllByText(/Indicative score/i).length).toBeGreaterThan(0);
-      expect(screen.getByText(/Heuristic estimate from matched records; not a verified assessment\./i)).toBeInTheDocument();
-
-      // Per-factor +N values are removed or relative bars only (no "+15", "+9", "+30" in factor text)
-      const factorGrid = container.querySelector('.factors-grid');
-      expect(factorGrid.textContent).not.toContain('+15');
-      expect(factorGrid.textContent).not.toContain('+9');
-      expect(factorGrid.textContent).not.toContain('+30');
+      expect(screen.getByText(/Estimated from the types of data found in matched records/i)).toBeInTheDocument();
 
       // Neutral style (no red alarm in score ring)
       const scoreRing = container.querySelector('.risk-score-ring');
@@ -1065,36 +1026,24 @@ describe('Phase 5+6: /scanning, results states, and guards', () => {
       );
 
       const verifyNoRawDigitsOrPhoneNumbers = () => {
-        // Numbers themselves must NEVER appear
         expect(container.textContent).not.toContain('917337771210');
         expect(container.textContent).not.toContain('9876500001');
         expect(container.textContent).not.toContain('602882687143');
         expect(container.textContent).not.toContain('1234 5678 9012');
         expect(container.textContent).not.toContain('99887766554');
         expect(container.textContent).not.toContain('+91 98765 43210');
-
-        // No raw digit sequences of 10+ digits anywhere in DOM
         expect(container.textContent).not.toMatch(/\b\d{10,}\b/);
       };
 
-      // 1. Timeline tab
       verifyNoRawDigitsOrPhoneNumbers();
       expect(container.textContent).toContain('phone number');
 
-      // 2. Data / Terminal tab
-      const dataBtn = screen.getByRole('button', { name: /terminal-view/i });
-      fireEvent.click(dataBtn);
-      verifyNoRawDigitsOrPhoneNumbers();
-
-      // 3. Overview tab
-      const overviewBtn = screen.getByRole('button', { name: /overview-view/i });
-      fireEvent.click(overviewBtn);
-      verifyNoRawDigitsOrPhoneNumbers();
-
-      // 4. Cards tab
-      const cardsBtn = screen.getByRole('button', { name: /cards-view/i });
-      fireEvent.click(cardsBtn);
-      verifyNoRawDigitsOrPhoneNumbers();
+      // Expand technical details drawer and verify raw digits stay redacted there too
+      const detailsEl = container.querySelector('.tech-audit-disclosure');
+      if (detailsEl) {
+        fireEvent.click(detailsEl.querySelector('summary'));
+        verifyNoRawDigitsOrPhoneNumbers();
+      }
     });
   });
 });

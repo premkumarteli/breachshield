@@ -322,7 +322,7 @@ describe('Adversarial Verification: 3-Page Flow & Component State Transitions', 
       });
     });
 
-    test('renders Exposure Score, Risk Badge, Factors, Timeline, and handles View Mode Switch', async () => {
+    test('renders Exposure Score, Risk Badge, What to do now, Breach data, and Timeline on one page', async () => {
       sessionStorage.setItem('osint_verified_email', 'charlie@hacker.io');
 
       const mockData = {
@@ -343,6 +343,9 @@ describe('Adversarial Verification: 3-Page Flow & Component State Transitions', 
               riskLevel: 'CRITICAL',
               riskColor: '#ff0033',
               entities: { recordCount: 5, phoneCount: 2, hasDocument: true },
+              advice: [
+                { id: 'govid', title: 'Treat your ID number as compromised', body: 'Lock biometrics.' }
+              ],
               breakdown: [
                 { factor: 'National identity card leaked in darkweb dump', points: 50 },
                 { factor: 'Multiple credential leaks with plaintext passwords', points: 40 }
@@ -384,23 +387,17 @@ describe('Adversarial Verification: 3-Page Flow & Component State Transitions', 
         expect(screen.getByText('90')).toBeInTheDocument();
         expect(screen.getByText(/EXPOSURE LEVEL: CRITICAL/i)).toBeInTheDocument();
         expect(screen.getByText(/National Document \/ Aadhaar Exposed/i)).toBeInTheDocument();
-        expect(screen.getByText(/National identity card leaked in darkweb dump/i)).toBeInTheDocument();
+        expect(screen.getByText(/What to do now/i)).toBeInTheDocument();
+        expect(screen.getByText(/Treat your ID number as compromised/i)).toBeInTheDocument();
       });
-
-      // Switch to Timeline View
-      const timelineBtn = screen.getByRole('button', { name: /timeline-view/i });
-      fireEvent.click(timelineBtn);
 
       expect(screen.getByText(/CHRONOLOGICAL EXPOSURE TIMELINE/i)).toBeInTheDocument();
       expect(screen.getByText(/2 Historical Incidents/i)).toBeInTheDocument();
-      expect(screen.getByText(/BigTech Breach/i)).toBeInTheDocument();
-      expect(screen.getByText(/500M user records dumped/i)).toBeInTheDocument();
-      expect(screen.getByText(/Telco Leak/i)).toBeInTheDocument();
-
-      // Switch back to Terminal View
-      const terminalBtn = screen.getByRole('button', { name: /terminal-view/i });
-      fireEvent.click(terminalBtn);
-      expect(screen.queryByText(/CHRONOLOGICAL EXPOSURE TIMELINE/i)).not.toBeInTheDocument();
+      expect(screen.getAllByText(/BigTech Breach/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/500M user records dumped/i).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Telco Leak/i).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: /terminal-view/i })).not.toBeInTheDocument();
+      expect(screen.getByText(/Verification, Privacy Proof & Technical Details/i)).toBeInTheDocument();
     });
 
     test('Try another query clears session storage and returns to /search', async () => {

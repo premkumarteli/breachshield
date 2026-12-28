@@ -3,6 +3,9 @@
  * Analyzes raw intelligence data and computes a deterministic threat score (0-100)
  */
 
+const { scoreDataClasses } = require('./severityModel');
+const { adviceFor } = require('./advice');
+
 function analyzeExposure(rawText = '', query = '', aiAnalysis = null) {
   const text = String(rawText || '');
   const hasCatalogMatch = /PUBLIC BREACH CATALOG MATCH|Exposed Categories:/i.test(text);
@@ -39,9 +42,14 @@ function analyzeExposure(rawText = '', query = '', aiAnalysis = null) {
         modelsUsed: [],
         xgboost: null,
         textEnsemble: null
-      }
+      },
+      severity: null,
+      advice: []
     };
   }
+
+  // 'EMAIL_ADDRESSES' must not be mistaken for a physical address
+  const entText = text.replace(/e-?mail[\s_]*address(es)?/gi, 'EMAIL');
 
   // 1. Detection Regexes for Real Breach Data
   const passwordRegex = /(?:password|passwd|pwd|hash|md5|sha1|bcrypt|plaintext)[\s:=]+([^\s\n,]+)/gi;
@@ -57,7 +65,7 @@ function analyzeExposure(rawText = '', query = '', aiAnalysis = null) {
   const emailsFound = (text.match(emailRegex) || []).filter(e => e.toLowerCase() !== String(query).toLowerCase());
   const phonesFound = Array.from(text.matchAll(phoneRegex)).map(m => m[1] || m[0]);
   const docsFound = Array.from(text.matchAll(docRegex)).map(m => m[1] || m[0]);
-  const addressMatches = Array.from(text.matchAll(addressRegex));
+  const addressMatches = Array.from(entText.matchAll(addressRegex));
   const fatherMatches = Array.from(text.matchAll(fatherRegex));
   const breachSources = Array.from(text.matchAll(breachSourceRegex)).map(m => m[1].trim());
 
@@ -88,7 +96,7 @@ function analyzeExposure(rawText = '', query = '', aiAnalysis = null) {
   }
 
   // Physical Address (+20 max)
-  if (addressMatches.length > 0 || /adres|address|PHYSICAL_ADDRESS/i.test(text)) {
+  if (addressMatches.length > 0 || /adres|address|PHYSICAL_ADDRESS/i.test(entText)) {
     rawScore += 20;
     breakdown.push({ factor: 'Physical Address / PII Exposed', count: Math.max(1, addressMatches.length), points: 20 });
   }
@@ -165,23 +173,44 @@ function analyzeExposure(rawText = '', query = '', aiAnalysis = null) {
   rawScore = Math.max(20, rawScore);
   const heuristicScore = Math.min(100, Math.round(rawScore));
 
-  // Integrate real ML Risk Score (XGBoost + PyTorch Text CNN/RNN/Transformer + UrlBERT) when available
+  // ---- Severity model (severity-v1) -------------------------------------------------
+  // Score comes from the data classes the breach exposed (authoritative "Exposed Categories"
+  // lines when present, otherwise what the text-pattern detectors found). The legacy additive
+  // heuristic above is kept only as `heuristicScore` for comparison / fallback reporting.
+  const catalogLists = Array.from(text.matchAll(/Exposed Categories:\s*([^\n]+)/gi))
+    .map((m) => m[1].split(',').map((x) => x.trim()).filter(Boolean));
+  const entityClasses = [];
+  if (passwordsFound.length > 0) entityClasses.push('Passwords');
+  if (phonesFound.length > 0 || /telephone|mobile|\bPHONE\b/i.test(entText)) entityClasses.push('Phone numbers');
+  if (docsFound.length > 0 || /document\s*number|aadhaar|NATIONAL_ID/i.test(entText)) entityClasses.push('Government issued IDs');
+  if (addressMatches.length > 0 || /adres|address|PHYSICAL_ADDRESS/i.test(entText)) entityClasses.push('Physical addresses');
+  entityClasses.push('Email addresses');
+  const allClasses = catalogLists.length ? [].concat(...catalogLists) : entityClasses;
+  // A password value that is not hash-shaped (hex digest, $2a$/$argon2 ...) is plaintext.
+  const looksHashed = (v) => /^(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64}|[a-f0-9]{128}|\$(?:2[abxy]?|argon2\w*|scrypt|1|5|6)\$.+)$/i.test(String(v).replace(/[`*]/g, ''));
+  const hasPlainValue = passwordsFound.some((v) => v && !looksHashed(v) && !/^(hash|md5|sha1|bcrypt|plaintext|\[REDACTED.*)$/i.test(String(v)));
+  const pwStorage = (/plain[\s-]?text|cleartext/i.test(text) || hasPlainValue) ? 'plaintext' : 'unknown_hash';
+  const sev = scoreDataClasses(allClasses, { pwStorage });
+  const perBreach = catalogLists.map((list) => {
+    const r = scoreDataClasses(list, { pwStorage });
+    return { classes: list, score: r.score, level: r.level };
+  });
+  const advice = adviceFor(allClasses, { pwStorage });
+
   const hasMlScore = aiAnalysis && typeof aiAnalysis.ml_risk_score === 'number' && Number.isFinite(aiAnalysis.ml_risk_score);
   const mlScore = hasMlScore ? Math.min(100, Math.max(0, Math.round(aiAnalysis.ml_risk_score * 100) / 100)) : null;
 
-  let score = heuristicScore;
-  if (hasMlScore && mlScore > 0) {
-    score = Math.min(100, Math.max(20, Math.round(heuristicScore * 0.45 + mlScore * 0.55)));
-    severityFactor = Math.max(severityFactor, roundFour(mlScore / 100));
-    breakdown.push({
-      factor: 'ML Risk Ensemble (XGBoost + Text Models)',
-      count: Array.isArray(aiAnalysis.models_used) && aiAnalysis.models_used.length > 0 ? aiAnalysis.models_used.length : 1,
-      points: Math.round(mlScore * 0.55)
-    });
+  const score = sev.score;
+  breakdown.length = 0;
+  breakdown.push({ factor: 'Breach confirmed (baseline)', count: 1, points: 0 });
+  for (const c of sev.contributions) breakdown.push({ factor: c.factor, count: 1, points: c.points });
+  if (phishingProb > 0.40) {
+    breakdown.push({ factor: 'AI Phishing Probability (informational, not in score)', count: 1, points: 0 });
   }
+  severityFactor = Math.max(severityFactor, roundFour(sev.expected / 4));
 
   const mlRisk = {
-    scoringMode: hasMlScore ? 'ML_ENSEMBLE_HYBRID' : 'HEURISTIC_FALLBACK',
+    scoringMode: 'SEVERITY_MODEL_V1',
     heuristicScore,
     mlScore,
     mlSeverity: aiAnalysis?.ml_severity || null,
@@ -190,19 +219,9 @@ function analyzeExposure(rawText = '', query = '', aiAnalysis = null) {
     textEnsemble: aiAnalysis?.severity_analysis || null
   };
 
-  // Categorize Risk Level
-  let riskLevel = 'LOW';
-  let riskColor = '#00ff66';
-  if (score >= 80) {
-    riskLevel = 'CRITICAL';
-    riskColor = '#ff003c';
-  } else if (score >= 60) {
-    riskLevel = 'HIGH';
-    riskColor = '#ff6a00';
-  } else if (score >= 30) {
-    riskLevel = 'MEDIUM';
-    riskColor = '#ffcc00';
-  }
+  const LEVEL_COLORS = { LOW: '#00ff66', MEDIUM: '#ffcc00', HIGH: '#ff6a00', CRITICAL: '#ff003c' };
+  const riskLevel = sev.level;
+  const riskColor = LEVEL_COLORS[riskLevel];
 
   // Dynamic Recency: derived from latest breach year detected in text (decay over time)
   const currentYear = new Date().getFullYear();
@@ -247,14 +266,16 @@ function analyzeExposure(rawText = '', query = '', aiAnalysis = null) {
       phoneCount: phonesFound.length,
       emailCount: emailsFound.length,
       hasDocument: docsFound.length > 0 || /document\s*number/i.test(text),
-      hasAddress: addressMatches.length > 0 || /adres/i.test(text),
+      hasAddress: addressMatches.length > 0 || /adres/i.test(entText),
       hasFatherName: fatherMatches.length > 0 || /father/i.test(text),
       recordCount,
       correlatedRecordPairs: correlatedPairs,
       totalRecordPairs,
       sharedFieldTypes: [...sharedFieldTypes]
     },
-    mlRisk
+    mlRisk,
+    severity: { model: sev.model, expected: sev.expected, guardrailApplied: sev.guardrailApplied, perBreach, unknownClasses: sev.unknownClasses },
+    advice
   };
 }
 
