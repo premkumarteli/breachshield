@@ -4,9 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.osint.breachshield.gateway.data.api.BreachShieldApi
 import com.osint.breachshield.gateway.data.api.OverviewData
-import com.osint.breachshield.gateway.data.api.OverviewMetrics
+import com.osint.breachshield.gateway.data.api.PairRequest
 import com.osint.breachshield.gateway.data.prefs.PreferenceManager
+import com.osint.breachshield.gateway.util.DeviceUtils
 import com.osint.breachshield.gateway.util.NetworkErrorParser
+import com.osint.breachshield.gateway.util.ParsedPairingPayload
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +21,8 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val api: BreachShieldApi,
-    private val preferenceManager: PreferenceManager
+    private val preferenceManager: PreferenceManager,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _overview = MutableStateFlow<OverviewData?>(null)
@@ -51,6 +56,33 @@ class HomeViewModel @Inject constructor(
             } finally {
                 _isRefreshing.value = false
             }
+        }
+    }
+
+    fun applyScannedServer(payload: ParsedPairingPayload) {
+        preferenceManager.setServerUrl(payload.serverUrl)
+        viewModelScope.launch {
+            if (!payload.pairCode.isNullOrBlank()) {
+                try {
+                    val res = api.pairDevice(
+                        PairRequest(
+                            pairCode = payload.pairCode,
+                            deviceId = preferenceManager.getDeviceId(),
+                            deviceName = "${DeviceUtils.getManufacturer()} ${DeviceUtils.getModel()}",
+                            manufacturer = DeviceUtils.getManufacturer(),
+                            model = DeviceUtils.getModel(),
+                            androidVersion = DeviceUtils.getAndroidVersion(),
+                            androidId = DeviceUtils.getAndroidId(context),
+                            simReady = DeviceUtils.isSimReady(context)
+                        )
+                    )
+                    if (res.success && !res.gatewayToken.isNullOrBlank()) {
+                        preferenceManager.saveRegistrationData(payload.serverUrl, res.gatewayToken)
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            fetchOverview()
         }
     }
 

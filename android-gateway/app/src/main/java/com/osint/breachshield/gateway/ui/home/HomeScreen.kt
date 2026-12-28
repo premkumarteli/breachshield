@@ -28,7 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +54,7 @@ import com.osint.breachshield.gateway.ui.components.FigmaBrandBar
 import com.osint.breachshield.gateway.ui.components.GlassCard
 import com.osint.breachshield.gateway.ui.components.PostureState
 import com.osint.breachshield.gateway.ui.components.SecurityPostureHeroCard
+import com.osint.breachshield.gateway.ui.components.ServerConnectDialog
 import com.osint.breachshield.gateway.ui.theme.AppIcon
 import com.osint.breachshield.gateway.ui.theme.AppIconType
 import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
@@ -83,6 +86,17 @@ fun HomeScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val metrics = overview?.metrics
     val semantic = LocalSemanticColors.current
+    var showQrConnect by remember { mutableStateOf(false) }
+
+    if (showQrConnect) {
+        ServerConnectDialog(
+            onDismiss = { showQrConnect = false },
+            onPaired = { payload ->
+                showQrConnect = false
+                viewModel.applyScannedServer(payload)
+            }
+        )
+    }
 
     val adminName = viewModel.getAdminEmail().substringBefore("@").ifBlank { "Admin" }
     val initials = adminName.take(2).uppercase().ifBlank { "AD" }
@@ -156,105 +170,123 @@ fun HomeScreen(
     }
 
     AmbientCyberCanvas {
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 158.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            item {
-                FigmaBrandBar(
-                    avatarInitials = initials,
-                    subtitle = "PRIVACY INTELLIGENCE · ADMIN",
-                    trailingActions = {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = false, useLiveBlur = true)
-                                .semantics { contentDescription = "Refresh server overview" }
-                                .tactilePress(enabled = !isRefreshing) { viewModel.fetchOverview() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AppIcon(
-                                icon = AppIconType.Refresh,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .rotate(refreshRotation),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .onGloballyPositioned { coords ->
-                                    val pos = coords.positionInRoot()
-                                    onThemeButtonPositioned(
-                                        Offset(
-                                            pos.x + coords.size.width / 2f,
-                                            pos.y + coords.size.height / 2f
-                                        )
-                                    )
-                                }
-                                .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = false, useLiveBlur = true)
-                                .semantics {
-                                    contentDescription = if (darkTheme) "Switch to Pearl light theme" else "Switch to Obsidian dark theme"
-                                }
-                                .tactilePress { onToggleTheme() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AppIcon(
-                                icon = if (darkTheme) AppIconType.ThemeSun else AppIconType.ThemeMoon,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .rotate(themeRotation),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                )
-            }
-
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Text(
-                        text = "SECURITY WORKSPACE / OVERVIEW",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 1.8.sp
-                    )
-                    Text(
-                        text = "Your security,\nin perspective.",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 29.sp,
-                        lineHeight = 32.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = (-0.9).sp
-                    )
-                    Text(
-                        text = "$greeting, $adminName · A focused view of relay availability and verification activity.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp
-                    )
-                }
-            }
-
-            if (errorMessage != null) {
-                item {
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        borderColor = semantic.critical,
-                        elevation = 3.dp,
-                        padding = PaddingValues(14.dp)
+            FigmaBrandBar(
+                avatarInitials = initials,
+                subtitle = "PRIVACY INTELLIGENCE · ADMIN",
+                modifier = Modifier.padding(horizontal = 20.dp),
+                trailingActions = {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = false, useLiveBlur = true)
+                            .semantics { contentDescription = "Scan server QR or connect on Wi-Fi" }
+                            .tactilePress { showQrConnect = true },
+                        contentAlignment = Alignment.Center
                     ) {
+                        AppIcon(
+                            icon = AppIconType.QrCode,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = false, useLiveBlur = true)
+                            .semantics { contentDescription = "Refresh server overview" }
+                            .tactilePress(enabled = !isRefreshing) { viewModel.fetchOverview() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AppIcon(
+                            icon = AppIconType.Refresh,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .rotate(refreshRotation),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .onGloballyPositioned { coords ->
+                                val pos = coords.positionInRoot()
+                                onThemeButtonPositioned(
+                                    Offset(
+                                        pos.x + coords.size.width / 2f,
+                                        pos.y + coords.size.height / 2f
+                                    )
+                                )
+                            }
+                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = false, useLiveBlur = true)
+                            .semantics {
+                                contentDescription = if (darkTheme) "Switch to Pearl light theme" else "Switch to Obsidian dark theme"
+                            }
+                            .tactilePress { onToggleTheme() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AppIcon(
+                            icon = if (darkTheme) AppIconType.ThemeSun else AppIconType.ThemeMoon,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .rotate(themeRotation),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            )
+
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 158.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            text = "SECURITY WORKSPACE / OVERVIEW",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            letterSpacing = 1.8.sp
+                        )
+                        Text(
+                            text = "Your security,\nin perspective.",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 29.sp,
+                            lineHeight = 32.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.9).sp
+                        )
+                        Text(
+                            text = "$greeting, $adminName · A focused view of relay availability and verification activity.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp
+                        )
+                    }
+                }
+
+                if (errorMessage != null) {
+                    item {
+                        GlassCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            borderColor = semantic.critical,
+                            elevation = 0.dp,
+                            padding = PaddingValues(14.dp)
+                        ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -312,7 +344,7 @@ fun HomeScreen(
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         padding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
-                        elevation = 3.dp,
+                        elevation = 0.dp,
                         hasSheen = false
                     ) {
                         Row(
@@ -378,7 +410,7 @@ fun HomeScreen(
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                        elevation = 3.dp,
+                        elevation = 0.dp,
                         hasSheen = false
                     ) {
                         WorkspaceAction(
@@ -406,6 +438,7 @@ fun HomeScreen(
                         )
                     }
                 }
+            }
             }
         }
     }
@@ -463,7 +496,7 @@ private fun BezierActivityCard(
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
         padding = PaddingValues(16.dp),
-        elevation = 3.dp,
+        elevation = 0.dp,
         hasSheen = false
     ) {
         Row(

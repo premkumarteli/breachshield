@@ -100,17 +100,6 @@ fun Modifier.liquidGlass(
     }
 
     this
-        .then(
-            if (elevation > 0.dp) {
-                Modifier.graphicsLayer {
-                    shadowElevation = elevation.toPx()
-                    this.shape = shape
-                    clip = false
-                }
-            } else {
-                Modifier
-            }
-        )
         .clip(shape)
         .then(blurModifier)
         .then(

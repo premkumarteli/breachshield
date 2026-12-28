@@ -21,6 +21,7 @@ import compose.icons.tablericons.Check
 import compose.icons.tablericons.ChevronRight
 import compose.icons.tablericons.Database
 import compose.icons.tablericons.DeviceMobile
+import compose.icons.tablericons.Dots
 import compose.icons.tablericons.Fingerprint
 import compose.icons.tablericons.Home
 import compose.icons.tablericons.Key
@@ -81,7 +82,7 @@ fun AppIconType.toTablerVector(): ImageVector = when (this) {
     AppIconType.Home -> TablerIcons.Home
     AppIconType.Users -> TablerIcons.Users
     AppIconType.Gateways -> TablerIcons.AccessPoint
-    AppIconType.More -> TablerIcons.Settings
+    AppIconType.More -> TablerIcons.Dots
     AppIconType.Shield -> TablerIcons.Shield
     AppIconType.ShieldCheck -> TablerIcons.ShieldCheck
     AppIconType.ShieldLock -> TablerIcons.ShieldLock

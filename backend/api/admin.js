@@ -47,6 +47,23 @@ function maskPhone(phone) {
   return clean.slice(0, 2) + '••••' + clean.slice(-2);
 }
 
+// Helper: Compute real bucketed SMS dispatch counts over the last 8 three-hour intervals (no fake data)
+function buildRealActivitySparkline(logsList = [], now = Date.now()) {
+  if (!Array.isArray(logsList) || logsList.length === 0) return [];
+  const bucketsCount = 8;
+  const bucketMs = 3 * 60 * 60 * 1000;
+  const windowStart = now - bucketsCount * bucketMs;
+  const counts = new Array(bucketsCount).fill(0);
+
+  for (const log of logsList) {
+    const ts = log.timestamp ? new Date(log.timestamp).getTime() : NaN;
+    if (!Number.isFinite(ts) || ts < windowStart) continue;
+    const idx = Math.min(bucketsCount - 1, Math.max(0, Math.floor((ts - windowStart) / bucketMs)));
+    counts[idx] += 1;
+  }
+  return counts;
+}
+
 // Helper: Resolve allowed administrative emails (default system admin, configured admin, smtp identity)
 function getAllowedAdminEmails() {
   const configured = (process.env.ADMIN_EMAIL || '')
@@ -243,7 +260,7 @@ router.get('/overview', requireAdminToken, (req, res) => {
           activeAlertsCount: alertsList.length,
           breachesCount: breachCount
         },
-        activitySparkline: [25, 40, 30, 55, 68, 45, 80, 95, 70, 88]
+        activitySparkline: buildRealActivitySparkline(logsList, now)
       }
     });
   } catch (err) {
