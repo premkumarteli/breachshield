@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.osint.breachshield.gateway.data.api.*
 import com.osint.breachshield.gateway.data.prefs.PreferenceManager
 import com.osint.breachshield.gateway.util.NetworkErrorParser
+import com.osint.breachshield.gateway.util.ParsedPairingPayload
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,7 +54,8 @@ class LandingViewModel @Inject constructor(
     private val _scanResult = MutableStateFlow<CitizenSearchResultData?>(null)
     val scanResult = _scanResult.asStateFlow()
 
-    val serverUrl = preferenceManager.getServerUrl()
+    private val _serverUrl = MutableStateFlow(preferenceManager.getServerUrl())
+    val serverUrl = _serverUrl.asStateFlow()
 
     init {
         testServerPing()
@@ -74,6 +76,14 @@ class LandingViewModel @Inject constructor(
         val digitsOnly = input.filter { it.isDigit() }.take(6)
         _otpInput.value = digitsOnly
         _errorMessage.value = null
+    }
+
+    fun updateServerFromPairing(payload: ParsedPairingPayload) {
+        preferenceManager.setServerUrl(payload.serverUrl)
+        _serverUrl.value = preferenceManager.getServerUrl()
+        _errorMessage.value = null
+        _statusMessage.value = "Connected to ${payload.serverUrl}"
+        testServerPing()
     }
 
     fun testServerPing() {
@@ -180,28 +190,15 @@ class LandingViewModel @Inject constructor(
                         if (searchRes.success && searchRes.data != null) {
                             _scanResult.value = searchRes.data
                             _currentStep.value = CitizenSearchStep.SCAN_RESULTS
-                            _statusMessage.value = "Security scan complete for $target."
+                            _statusMessage.value = "Lookup completed for the verified identifier."
                         } else {
-                            // Even if 0 hits or empty data, construct a zero-compromise report
-                            _scanResult.value = searchRes.data ?: CitizenSearchResultData(
-                                query = target,
-                                totalBreaches = 0,
-                                riskScore = 0,
-                                summary = "No threat records detected in dark web / OSINT feeds."
-                            )
-                            _currentStep.value = CitizenSearchStep.SCAN_RESULTS
-                            _statusMessage.value = "Scan finished: No active perimeter leaks found."
+                            // A missing or rejected result is not evidence that no breach exists.
+                            _errorMessage.value = searchRes.error
+                                ?: "Verification succeeded, but the breach lookup returned no usable result. No conclusion can be made."
                         }
                     } catch (searchEx: Exception) {
-                        // Fallback result display so user is never blocked
-                        _scanResult.value = CitizenSearchResultData(
-                            query = target,
-                            totalBreaches = 0,
-                            riskScore = 0,
-                            summary = "Scan completed. No dark web compromises detected."
-                        )
-                        _currentStep.value = CitizenSearchStep.SCAN_RESULTS
-                        _statusMessage.value = "Zero breach records detected."
+                        // Never turn a network failure into a clean breach report.
+                        _errorMessage.value = "Verification succeeded, but the breach lookup failed: ${NetworkErrorParser.parse(searchEx)}"
                     }
                 } else {
                     _errorMessage.value = verifyRes.error ?: verifyRes.message ?: "Invalid OTP verification code."

@@ -1,12 +1,16 @@
 package com.osint.breachshield.gateway.ui.landing
 
-import androidx.compose.animation.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,16 +19,22 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,11 +42,20 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.osint.breachshield.gateway.R
 import com.osint.breachshield.gateway.ui.components.AmbientCyberCanvas
 import com.osint.breachshield.gateway.ui.components.GlassCard
+import com.osint.breachshield.gateway.ui.components.OtpCodeInput
+import com.osint.breachshield.gateway.ui.components.ServerConnectDialog
 import com.osint.breachshield.gateway.ui.components.StatusBadge
-import com.osint.breachshield.gateway.ui.theme.*
+import com.osint.breachshield.gateway.ui.theme.AppIcon
+import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
+import com.osint.breachshield.gateway.ui.theme.liquidGlass
+import com.osint.breachshield.gateway.ui.theme.tactilePress
 
 @Composable
 fun LandingScreen(
+    darkTheme: Boolean,
+    onToggleTheme: () -> Unit,
+    onThemeButtonPositioned: (Offset) -> Unit = {},
     onNavigateToAdminAuth: () -> Unit,
     viewModel: LandingViewModel = hiltViewModel()
 ) {
@@ -51,23 +70,41 @@ fun LandingScreen(
     val scanResult by viewModel.scanResult.collectAsState()
 
     val focusManager = LocalFocusManager.current
+    val semantic = LocalSemanticColors.current
+    var showServerDialog by remember { mutableStateOf(false) }
+
+    if (showServerDialog) {
+        ServerConnectDialog(
+            onDismiss = { showServerDialog = false },
+            onPaired = { payload ->
+                showServerDialog = false
+                viewModel.updateServerFromPairing(payload)
+            }
+        )
+    }
+
+    val themeRotation by animateFloatAsState(
+        targetValue = if (darkTheme) 0f else 180f,
+        animationSpec = tween(420),
+        label = "landingThemeRotation"
+    )
 
     AmbientCyberCanvas {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(top = 24.dp, bottom = 48.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Top Navigation & Admin Access Gateway
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Logo + Title
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -76,62 +113,102 @@ fun LandingScreen(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(AccentCyan.copy(alpha = 0.08f))
-                                .border(1.dp, AccentCyan.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
                                 .padding(5.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.ic_breachshield_logo),
-                                contentDescription = "Logo",
-                                modifier = Modifier.fillMaxSize()
+                                contentDescription = "BreachShield fingerprint mark",
+                                modifier = Modifier.fillMaxSize(),
+                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
                             )
                         }
-                        // Brand Typography: White & Blue Combo, No Tagline
                         Text(
                             text = buildAnnotatedString {
-                                withStyle(SpanStyle(color = Color.White)) {
-                                    append("BREACH")
-                                }
-                                withStyle(SpanStyle(color = AccentCyan)) {
-                                    append("SHIELD")
-                                }
+                                withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurface)) { append("BREACH") }
+                                withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("SHIELD") }
                             },
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = FontFamily.SansSerif,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 1.2.sp
                         )
                     }
 
-                    // Admin SOC Portal Launcher Button
-                    Button(
-                        onClick = onNavigateToAdminAuth,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF0F172A),
-                            contentColor = AccentCyan
-                        ),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, AccentCyan.copy(alpha = 0.45f)),
-                        shape = RoundedCornerShape(20.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .liquidGlass(shape = CircleShape, elevation = 2.dp, hasSheen = false, useLiveBlur = true)
+                                .semantics { contentDescription = "Scan server QR or connect on Wi-Fi" }
+                                .tactilePress { showServerDialog = true },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text("🔒", fontSize = 12.sp)
-                            Text(
-                                text = "Admin SOC",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace
+                            AppIcon(
+                                icon = AppIconType.QrCode,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.primary
                             )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .onGloballyPositioned { coords ->
+                                    val pos = coords.positionInRoot()
+                                    onThemeButtonPositioned(
+                                        Offset(
+                                            pos.x + coords.size.width / 2f,
+                                            pos.y + coords.size.height / 2f
+                                        )
+                                    )
+                                }
+                                .liquidGlass(shape = CircleShape, elevation = 2.dp, hasSheen = false, useLiveBlur = true)
+                                .semantics {
+                                    contentDescription = if (darkTheme) "Switch to Pearl light theme" else "Switch to Obsidian dark theme"
+                                }
+                                .tactilePress { onToggleTheme() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AppIcon(
+                                icon = if (darkTheme) AppIconType.ThemeSun else AppIconType.ThemeMoon,
+                                modifier = Modifier.size(16.dp).rotate(themeRotation),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        Button(
+                            onClick = onNavigateToAdminAuth,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                            shape = RoundedCornerShape(20.dp),
+                            contentPadding = PaddingValues(horizontal = 13.dp, vertical = 6.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                AppIcon(AppIconType.ShieldLock, Modifier.size(14.dp), MaterialTheme.colorScheme.primary)
+                                Text(
+                                    text = "Admin SOC",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.SansSerif
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // System Status Beacon
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -141,8 +218,8 @@ fun LandingScreen(
                     StatusBadge(status = if (pingLatency != null) "ONLINE" else "STANDBY")
                     if (pingLatency != null) {
                         Text(
-                            text = "Backend Latency: ${pingLatency}ms",
-                            color = SlateTextMuted,
+                            text = "Latency ${pingLatency}ms",
+                            color = MaterialTheme.colorScheme.outline,
                             fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace
                         )
@@ -150,49 +227,46 @@ fun LandingScreen(
                 }
             }
 
-            // Hero Headline
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "OSINT BREACH INTELLIGENCE",
-                        color = AccentCyan,
+                        color = MaterialTheme.colorScheme.primary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
-                        letterSpacing = 2.sp
+                        letterSpacing = 1.6.sp
                     )
                     Text(
                         text = "Detect, Verify & Mitigate Breaches",
-                        color = SlateTextPrimary,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace,
-                        lineHeight = 30.sp
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.SansSerif,
+                        lineHeight = 31.sp
                     )
                     Text(
-                        text = "Query your personal email or phone number across 1,027+ dark web archives and live Telegram OSINT scrapers with zero-knowledge cryptography.",
-                        color = SlateTextSecondary,
+                        text = "Check an email address or phone number against the breach sources currently available to BreachShield. Verification is required before a lookup.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp,
                         lineHeight = 19.sp
                     )
                 }
             }
 
-            // Interactive Citizen Search & OTP Glass Card
             item {
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp)
+                    shape = RoundedCornerShape(24.dp),
+                    useLiveBlur = true
                 ) {
                     when (currentStep) {
-                        // STEP 1: Enter Target & Click GENERATE OTP
                         CitizenSearchStep.TARGET_INPUT -> {
-                            // Type Switcher Pills (Email vs Phone)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFF070B14))
+                                    .background(semantic.subtleFill)
                                     .padding(4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -202,10 +276,10 @@ fun LandingScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(if (isSelected) AccentCyan.copy(alpha = 0.15f) else Color.Transparent)
+                                            .background(if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent)
                                             .border(
                                                 width = if (isSelected) 1.dp else 0.dp,
-                                                color = if (isSelected) AccentCyan.copy(alpha = 0.4f) else Color.Transparent,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else Color.Transparent,
                                                 shape = RoundedCornerShape(10.dp)
                                             )
                                             .clickable { viewModel.setIdentifierType(type) }
@@ -214,18 +288,16 @@ fun LandingScreen(
                                     ) {
                                         Text(
                                             text = label,
-                                            color = if (isSelected) AccentCyan else SlateTextSecondary,
+                                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                             fontSize = 12.sp,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            fontFamily = FontFamily.Monospace
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                         )
                                     }
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(18.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
 
-                            // Target Input Field
                             OutlinedTextField(
                                 value = targetInput,
                                 onValueChange = viewModel::setTargetInput,
@@ -233,16 +305,23 @@ fun LandingScreen(
                                 placeholder = {
                                     Text(
                                         text = if (identifierType == "EMAIL") "e.g. user@company.com" else "e.g. +91 98722 61198",
-                                        color = SlateTextMuted,
+                                        color = MaterialTheme.colorScheme.outline,
                                         fontSize = 13.sp
                                     )
                                 },
+                                leadingIcon = {
+                                    AppIcon(
+                                        icon = if (identifierType == "EMAIL") AppIconType.Search else AppIconType.SimCard,
+                                        modifier = Modifier.size(18.dp),
+                                        tint = MaterialTheme.colorScheme.outline
+                                    )
+                                },
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = AccentCyan,
-                                    unfocusedBorderColor = GlassBorderColor,
-                                    focusedTextColor = SlateTextPrimary,
-                                    unfocusedTextColor = SlateTextPrimary,
-                                    cursorColor = AccentCyan
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = semantic.hairline,
+                                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    cursorColor = MaterialTheme.colorScheme.primary
                                 ),
                                 shape = RoundedCornerShape(14.dp),
                                 singleLine = true,
@@ -256,9 +335,8 @@ fun LandingScreen(
                                 })
                             )
 
-                            Spacer(modifier = Modifier.height(18.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
 
-                            // Prominent Action Button: GENERATE OTP
                             Button(
                                 onClick = {
                                     focusManager.clearFocus()
@@ -266,8 +344,8 @@ fun LandingScreen(
                                 },
                                 enabled = !isLoading,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = AccentCyan,
-                                    contentColor = ObsidianBg
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 ),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier
@@ -277,50 +355,40 @@ fun LandingScreen(
                                 if (isLoading) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(22.dp),
-                                        color = ObsidianBg,
+                                        color = MaterialTheme.colorScheme.onPrimary,
                                         strokeWidth = 2.5.dp
                                     )
                                 } else {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Text("⚡", fontSize = 16.sp)
-                                        Text(
-                                            text = "GENERATE OTP",
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 14.sp,
-                                            fontFamily = FontFamily.Monospace,
-                                            letterSpacing = 1.2.sp,
-                                            color = ObsidianBg
-                                        )
-                                    }
+                                    Text(
+                                        text = "GENERATE VERIFICATION OTP",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        letterSpacing = 0.8.sp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
                                 }
                             }
                         }
 
-                        // STEP 2: Dedicated OTP Input Box & Verify
                         CitizenSearchStep.OTP_VERIFY -> {
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                // Target Header with Edit Button
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column {
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = "VERIFYING IDENTIFIER",
-                                            color = SlateTextMuted,
+                                            color = MaterialTheme.colorScheme.outline,
                                             fontSize = 10.sp,
                                             fontFamily = FontFamily.Monospace,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
                                             text = targetInput,
-                                            color = AccentCyan,
+                                            color = MaterialTheme.colorScheme.primary,
                                             fontSize = 14.sp,
-                                            fontFamily = FontFamily.Monospace,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -328,66 +396,32 @@ fun LandingScreen(
                                         onClick = viewModel::resetToTargetInput,
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
-                                        Text("✏ Change", color = SlateTextSecondary, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                                        Text("Change", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
 
                                 Text(
-                                    text = "Enter the 6-digit OTP code sent via GSM SMS / Email to verify authorization and decrypt breach records:",
-                                    color = SlateTextSecondary,
+                                    text = "Enter the 6-digit OTP sent via GSM SMS / Email to authorize lookup:",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontSize = 12.sp,
                                     lineHeight = 17.sp
                                 )
 
                                 Spacer(modifier = Modifier.height(16.dp))
 
-                                // Dedicated 6-Digit OTP Text Field Box
-                                OutlinedTextField(
+                                OtpCodeInput(
                                     value = otpInput,
                                     onValueChange = viewModel::setOtpInput,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    placeholder = {
-                                        Text(
-                                            text = "• • • • • •",
-                                            color = SlateTextMuted,
-                                            fontSize = 20.sp,
-                                            modifier = Modifier.fillMaxWidth(),
-                                            textAlign = TextAlign.Center,
-                                            fontFamily = FontFamily.Monospace
-                                        )
-                                    },
-                                    textStyle = androidx.compose.ui.text.TextStyle(
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.Black,
-                                        fontFamily = FontFamily.Monospace,
-                                        letterSpacing = 10.sp,
-                                        textAlign = TextAlign.Center,
-                                        color = SlateTextPrimary
-                                    ),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = AccentCyan,
-                                        unfocusedBorderColor = AccentCyan.copy(alpha = 0.5f),
-                                        focusedTextColor = SlateTextPrimary,
-                                        unfocusedTextColor = SlateTextPrimary,
-                                        cursorColor = AccentCyan
-                                    ),
-                                    shape = RoundedCornerShape(14.dp),
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.NumberPassword,
-                                        imeAction = ImeAction.Done
-                                    ),
-                                    keyboardActions = KeyboardActions(onDone = {
+                                    onComplete = {
                                         focusManager.clearFocus()
-                                        if (otpInput.length == 6) viewModel.verifyOtpAndScan()
-                                    })
+                                        viewModel.verifyOtpAndScan()
+                                    }
                                 )
 
                                 Spacer(modifier = Modifier.height(18.dp))
 
-                                // Primary Action Button: VERIFY OTP & SCAN BREACHES
                                 Button(
                                     onClick = {
                                         focusManager.clearFocus()
@@ -395,10 +429,10 @@ fun LandingScreen(
                                     },
                                     enabled = !isLoading && otpInput.length == 6,
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = MatrixGreen,
-                                        contentColor = ObsidianBg,
-                                        disabledContainerColor = MatrixGreen.copy(alpha = 0.3f),
-                                        disabledContentColor = ObsidianBg.copy(alpha = 0.5f)
+                                        containerColor = semantic.success,
+                                        contentColor = Color.White,
+                                        disabledContainerColor = semantic.success.copy(alpha = 0.3f),
+                                        disabledContentColor = Color.White.copy(alpha = 0.5f)
                                     ),
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier
@@ -408,92 +442,73 @@ fun LandingScreen(
                                     if (isLoading) {
                                         CircularProgressIndicator(
                                             modifier = Modifier.size(22.dp),
-                                            color = ObsidianBg,
+                                            color = Color.White,
                                             strokeWidth = 2.5.dp
                                         )
                                     } else {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Text("🛡", fontSize = 16.sp)
-                                            Text(
-                                                text = "VERIFY OTP & SCAN BREACHES",
-                                                fontWeight = FontWeight.Black,
-                                                fontSize = 12.sp,
-                                                fontFamily = FontFamily.Monospace,
-                                                letterSpacing = 1.sp,
-                                                color = ObsidianBg
-                                            )
-                                        }
+                                        Text(
+                                            text = "VERIFY OTP & SCAN BREACHES",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp,
+                                            letterSpacing = 0.8.sp,
+                                            color = Color.White
+                                        )
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
 
-                                // Resend & Back Sub-actions
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    TextButton(
-                                        onClick = viewModel::resendOtp,
-                                        enabled = !isLoading
-                                    ) {
-                                        Text("⟳ Resend Code", color = AccentCyan, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                                    TextButton(onClick = viewModel::resendOtp, enabled = !isLoading) {
+                                        Text("Resend code", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
                                     }
-
-                                    TextButton(
-                                        onClick = viewModel::resetToTargetInput
-                                    ) {
-                                        Text("Cancel", color = SlateTextMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                                    TextButton(onClick = viewModel::resetToTargetInput) {
+                                        Text("Cancel", color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
                                     }
                                 }
                             }
                         }
 
-                        // STEP 3: Breach Intelligence Report Card
                         CitizenSearchStep.SCAN_RESULTS -> {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 val records = scanResult?.records ?: emptyList()
-                                val isCompromised = records.isNotEmpty() || (scanResult?.totalBreaches ?: 0) > 0
-                                val riskScore = scanResult?.riskScore ?: if (isCompromised) 85 else 0
+                                val breachCount = (scanResult?.totalBreaches ?: 0).takeIf { it > 0 } ?: records.size
+                                val isCompromised = breachCount > 0
+                                val riskScore = scanResult?.riskScore
+                                val tone = if (isCompromised) semantic.critical else semantic.success
 
-                                // Status Banner
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(14.dp))
-                                        .background(if (isCompromised) CriticalRed.copy(alpha = 0.15f) else MatrixGreen.copy(alpha = 0.15f))
-                                        .border(
-                                            1.dp,
-                                            if (isCompromised) CriticalRed.copy(alpha = 0.5f) else MatrixGreen.copy(alpha = 0.5f),
-                                            RoundedCornerShape(14.dp)
-                                        )
+                                        .background(tone.copy(alpha = 0.14f))
+                                        .border(1.dp, tone.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                                         .padding(14.dp)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        Text(
-                                            text = if (isCompromised) "⚠" else "✓",
-                                            color = if (isCompromised) CriticalRed else MatrixGreen,
-                                            fontSize = 20.sp,
-                                            fontWeight = FontWeight.Black
+                                        AppIcon(
+                                            icon = if (isCompromised) AppIconType.Warning else AppIconType.ShieldCheck,
+                                            modifier = Modifier.size(22.dp),
+                                            tint = tone
                                         )
                                         Column {
                                             Text(
-                                                text = if (isCompromised) "PERIMETER COMPROMISED" else "NO COMPROMISES DETECTED",
-                                                color = if (isCompromised) CriticalRed else MatrixGreen,
+                                                text = if (isCompromised) "EXPOSURE FOUND" else "NO MATCHING RECORDS",
+                                                color = tone,
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Black,
                                                 fontFamily = FontFamily.Monospace
                                             )
                                             Text(
-                                                text = if (isCompromised) "${records.size.coerceAtLeast(1)} threat spill incidents found" else "All 1,027+ catalog datasets clear",
-                                                color = SlateTextSecondary,
+                                                text = if (isCompromised) "$breachCount matching breach records returned" else "No matching records in the sources queried",
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 fontSize = 11.sp
                                             )
                                         }
@@ -502,35 +517,36 @@ fun LandingScreen(
 
                                 Spacer(modifier = Modifier.height(14.dp))
 
-                                // Threat Score & Target Info
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Column {
-                                        Text("SCANNED TARGET", color = SlateTextMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
-                                        Text(targetInput, color = SlateTextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("SCANNED TARGET", color = MaterialTheme.colorScheme.outline, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                        Text(targetInput, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                     }
                                     Column(horizontalAlignment = Alignment.End) {
-                                        Text("RISK SCORE", color = SlateTextMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                                        Text("RISK SCORE", color = MaterialTheme.colorScheme.outline, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
                                         Text(
-                                            text = "$riskScore / 100",
-                                            color = if (riskScore > 50) CriticalRed else MatrixGreen,
+                                            text = riskScore?.let { "$it / 100" } ?: "Not provided",
+                                            color = when {
+                                                riskScore == null -> MaterialTheme.colorScheme.outline
+                                                riskScore > 50 -> semantic.critical
+                                                else -> semantic.success
+                                            },
                                             fontSize = 16.sp,
-                                            fontWeight = FontWeight.Black,
-                                            fontFamily = FontFamily.Monospace
+                                            fontWeight = FontWeight.Black
                                         )
                                     }
                                 }
 
                                 Spacer(modifier = Modifier.height(14.dp))
 
-                                // Render incidents
                                 if (records.isNotEmpty()) {
                                     Text(
                                         text = "EXPOSED THREAT SPILLS",
-                                        color = SlateTextSecondary,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = 11.sp,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold
@@ -541,8 +557,8 @@ fun LandingScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(10.dp))
-                                                .background(Color(0xFF070B14))
-                                                .border(1.dp, GlassBorderColor, RoundedCornerShape(10.dp))
+                                                .background(semantic.subtleFill)
+                                                .border(1.dp, semantic.hairline, RoundedCornerShape(10.dp))
                                                 .padding(10.dp)
                                         ) {
                                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -551,15 +567,15 @@ fun LandingScreen(
                                                     horizontalArrangement = Arrangement.SpaceBetween
                                                 ) {
                                                     Text(
-                                                        text = rec.title ?: rec.source ?: "OSINT Feed Hit",
-                                                        color = SlateTextPrimary,
+                                                        text = rec.title ?: rec.source ?: "Untitled record",
+                                                        color = MaterialTheme.colorScheme.onSurface,
                                                         fontSize = 12.sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        fontFamily = FontFamily.Monospace
+                                                        modifier = Modifier.weight(1f)
                                                     )
                                                     Text(
-                                                        text = rec.year ?: "2026",
-                                                        color = SlateTextMuted,
+                                                        text = rec.year ?: "Year not reported",
+                                                        color = MaterialTheme.colorScheme.outline,
                                                         fontSize = 10.sp,
                                                         fontFamily = FontFamily.Monospace
                                                     )
@@ -567,7 +583,7 @@ fun LandingScreen(
                                                 if (!rec.details.isNullOrBlank()) {
                                                     Text(
                                                         text = rec.details,
-                                                        color = SlateTextSecondary,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         fontSize = 11.sp
                                                     )
                                                 }
@@ -581,14 +597,13 @@ fun LandingScreen(
                                                             Box(
                                                                 modifier = Modifier
                                                                     .clip(RoundedCornerShape(4.dp))
-                                                                    .background(WarningAmber.copy(alpha = 0.15f))
+                                                                    .background(semantic.warning.copy(alpha = 0.15f))
                                                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                                                             ) {
                                                                 Text(
                                                                     text = tag,
-                                                                    color = WarningAmber,
+                                                                    color = semantic.warning,
                                                                     fontSize = 9.sp,
-                                                                    fontFamily = FontFamily.Monospace,
                                                                     fontWeight = FontWeight.Bold
                                                                 )
                                                             }
@@ -604,12 +619,16 @@ fun LandingScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(Color(0xFF070B14))
+                                            .background(semantic.subtleFill)
                                             .padding(12.dp)
                                     ) {
                                         Text(
-                                            text = "Zero leaked records found. Your personal credentials have not appeared in any known data dumps or active Telegram channels.",
-                                            color = SlateTextSecondary,
+                                            text = if (breachCount > 0) {
+                                                "The server reported $breachCount matching records, but did not return record details."
+                                            } else {
+                                                "No matching records were returned by the sources queried. This does not prove the identifier has never been exposed."
+                                            },
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             fontSize = 11.sp,
                                             lineHeight = 16.sp
                                         )
@@ -618,31 +637,28 @@ fun LandingScreen(
 
                                 Spacer(modifier = Modifier.height(16.dp))
 
-                                // Scan Another Target Button
                                 Button(
                                     onClick = viewModel::resetSearch,
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFF0F172A),
-                                        contentColor = AccentCyan
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        contentColor = MaterialTheme.colorScheme.onSurface
                                     ),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, AccentCyan.copy(alpha = 0.5f)),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
                                     shape = RoundedCornerShape(14.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp)
                                 ) {
                                     Text(
-                                        text = "🔍 SCAN ANOTHER TARGET",
+                                        text = "SCAN ANOTHER TARGET",
                                         fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace
+                                        fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
                         }
                     }
 
-                    // Status / Result Feedback Banner
                     AnimatedVisibility(visible = statusMessage != null) {
                         Column {
                             Spacer(modifier = Modifier.height(14.dp))
@@ -650,27 +666,25 @@ fun LandingScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(MatrixGreen.copy(alpha = 0.12f))
-                                    .border(1.dp, MatrixGreen.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                                    .background(semantic.success.copy(alpha = 0.12f))
+                                    .border(1.dp, semantic.success.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                                     .padding(12.dp)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text("✓", color = MatrixGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                    AppIcon(AppIconType.Check, Modifier.size(16.dp), semantic.success)
                                     Text(
                                         text = statusMessage ?: "",
-                                        color = MatrixGreen,
-                                        fontSize = 12.sp,
-                                        fontFamily = FontFamily.Monospace
+                                        color = semantic.success,
+                                        fontSize = 12.sp
                                     )
                                 }
                             }
                         }
                     }
 
-                    // Error Feedback Banner
                     AnimatedVisibility(visible = errorMessage != null) {
                         Column {
                             Spacer(modifier = Modifier.height(14.dp))
@@ -678,18 +692,18 @@ fun LandingScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(CriticalRed.copy(alpha = 0.12f))
-                                    .border(1.dp, CriticalRed.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                                    .background(semantic.critical.copy(alpha = 0.12f))
+                                    .border(1.dp, semantic.critical.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                                     .padding(12.dp)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text("⚠", color = CriticalRed, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                    AppIcon(AppIconType.Warning, Modifier.size(16.dp), semantic.critical)
                                     Text(
                                         text = errorMessage ?: "",
-                                        color = CriticalRed,
+                                        color = semantic.critical,
                                         fontSize = 12.sp
                                     )
                                 }
@@ -699,69 +713,93 @@ fun LandingScreen(
                 }
             }
 
-            // Live Platform Capability Highlights
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "PLATFORM METRICS & ASSURANCE",
-                        color = SlateTextSecondary,
+                        text = "HOW BREACHSHIELD WORKS",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Card 1: Breaches
-                        GlassCard(modifier = Modifier.weight(1f)) {
-                            Text("1,027+", color = AccentCyan, fontSize = 18.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
-                            Text("Breaches Indexed", color = SlateTextMuted, fontSize = 11.sp)
-                        }
-
-                        // Card 2: Partitions
-                        GlassCard(modifier = Modifier.weight(1f)) {
-                            Text("18,500", color = MatrixGreen, fontSize = 18.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace)
-                            Text("Partition Records", color = SlateTextMuted, fontSize = 11.sp)
-                        }
+                        FeatureTile(
+                            icon = AppIconType.Database,
+                            title = "Source-backed",
+                            subtitle = "Matches from queried sources",
+                            tint = semantic.accentCyan,
+                            modifier = Modifier.weight(1f)
+                        )
+                        FeatureTile(
+                            icon = AppIconType.SimCard,
+                            title = "SIM relay",
+                            subtitle = "OTP delivery via physical GSM",
+                            tint = semantic.success,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        // Card 3: GSM SMS Relay
-                        GlassCard(modifier = Modifier.weight(1f)) {
-                            Text("GSM Edge", color = WarningAmber, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                            Text("SIM Hardware Relay", color = SlateTextMuted, fontSize = 11.sp)
-                        }
-
-                        // Card 4: SHA-256 Hashing
-                        GlassCard(modifier = Modifier.weight(1f)) {
-                            Text("SHA-256", color = AccentViolet, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                            Text("Zero-Knowledge Hash", color = SlateTextMuted, fontSize = 11.sp)
-                        }
+                        FeatureTile(
+                            icon = AppIconType.Key,
+                            title = "Hash-prefix",
+                            subtitle = "Privacy-preserving lookup",
+                            tint = semantic.warning,
+                            modifier = Modifier.weight(1f)
+                        )
+                        FeatureTile(
+                            icon = AppIconType.ShieldCheck,
+                            title = "Risk context",
+                            subtitle = "Findings with source details",
+                            tint = semantic.accentIndigo,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
 
-            // Compliance Footnote
             item {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
+                        .padding(top = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "BreachShield v2.1 • Zero-Retention Cryptographic Security",
-                        color = SlateTextMuted,
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace
+                        text = "Results reflect the sources queried at scan time.",
+                        color = MaterialTheme.colorScheme.outline,
+                        fontSize = 10.sp
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FeatureTile(
+    icon: AppIconType,
+    title: String,
+    subtitle: String,
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    GlassCard(
+        modifier = modifier,
+        padding = PaddingValues(14.dp),
+        hasSheen = false
+    ) {
+        AppIcon(icon = icon, modifier = Modifier.size(18.dp), tint = tint)
+        Spacer(Modifier.height(8.dp))
+        Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(2.dp))
+        Text(subtitle, color = MaterialTheme.colorScheme.outline, fontSize = 11.sp, lineHeight = 15.sp)
     }
 }

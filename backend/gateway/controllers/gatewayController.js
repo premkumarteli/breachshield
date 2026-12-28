@@ -2,11 +2,81 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const db = require('../../auth/db');
 const { JWT_SECRET } = require('../../config/env');
+const { consumePairingCode } = require('../../services/pairingService');
 
 // In-memory fallback stores in case MySQL is offline in local dev environment
 const memoryDevices = new Map();
 const memoryJobs = new Map();
 const memoryLogs = [];
+
+async function upsertGatewayDevice(payload) {
+  const {
+    deviceId,
+    deviceName,
+    manufacturer,
+    model,
+    androidVersion,
+    androidId,
+    simReady
+  } = payload;
+
+  const gatewayToken = jwt.sign(
+    {
+      deviceId,
+      role: 'sms_gateway',
+      platform: 'android'
+    },
+    JWT_SECRET,
+    { expiresIn: '24h' }
+  );
+
+  const now = new Date();
+  const deviceRecord = {
+    deviceId,
+    deviceName: deviceName || 'Android SMS Gateway',
+    manufacturer: manufacturer || 'Unknown',
+    model: model || 'Android Device',
+    androidVersion: androidVersion || '14',
+    androidId: androidId || 'N/A',
+    simReady: Boolean(simReady !== false),
+    gatewayToken,
+    status: 'ONLINE',
+    lastSeen: now
+  };
+
+  try {
+    const upsertSql = `
+      INSERT INTO gateway_devices 
+        (device_id, device_name, manufacturer, model, android_version, android_id, sim_ready, gateway_token, status, last_seen)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ONLINE', NOW())
+      ON DUPLICATE KEY UPDATE
+        device_name = VALUES(device_name),
+        manufacturer = VALUES(manufacturer),
+        model = VALUES(model),
+        android_version = VALUES(android_version),
+        android_id = VALUES(android_id),
+        sim_ready = VALUES(sim_ready),
+        gateway_token = VALUES(gateway_token),
+        status = 'ONLINE',
+        last_seen = NOW();
+    `;
+    await db.query(upsertSql, [
+      deviceRecord.deviceId,
+      deviceRecord.deviceName,
+      deviceRecord.manufacturer,
+      deviceRecord.model,
+      deviceRecord.androidVersion,
+      deviceRecord.androidId,
+      deviceRecord.simReady,
+      deviceRecord.gatewayToken
+    ]);
+  } catch (dbErr) {
+    console.warn('[Gateway DB Warning] MySQL unavailable, using in-memory store:', dbErr.message);
+    memoryDevices.set(deviceId, deviceRecord);
+  }
+
+  return gatewayToken;
+}
 
 /**
  * 1. POST /api/gateway/register
@@ -14,80 +84,15 @@ const memoryLogs = [];
  */
 async function registerDevice(req, res) {
   try {
-    const {
-      deviceId,
-      deviceName,
-      manufacturer,
-      model,
-      androidVersion,
-      androidId,
-      simReady
-    } = req.body || {};
-
-    if (!deviceId) {
+    const body = req.body || {};
+    if (!body.deviceId) {
       return res.status(400).json({
         success: false,
         error: 'Missing required field: deviceId'
       });
     }
 
-    // Sign a long-lived JWT token for this device
-    const gatewayToken = jwt.sign(
-      {
-        deviceId,
-        role: 'sms_gateway',
-        platform: 'android'
-      },
-      JWT_SECRET,
-      { expiresIn: '24h' }
-    );
-
-    const now = new Date();
-    const deviceRecord = {
-      deviceId,
-      deviceName: deviceName || 'Android SMS Gateway',
-      manufacturer: manufacturer || 'Unknown',
-      model: model || 'Android Device',
-      androidVersion: androidVersion || '14',
-      androidId: androidId || 'N/A',
-      simReady: Boolean(simReady !== false),
-      gatewayToken,
-      status: 'ONLINE',
-      lastSeen: now
-    };
-
-    // Try MySQL database
-    try {
-      const upsertSql = `
-        INSERT INTO gateway_devices 
-          (device_id, device_name, manufacturer, model, android_version, android_id, sim_ready, gateway_token, status, last_seen)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ONLINE', NOW())
-        ON DUPLICATE KEY UPDATE
-          device_name = VALUES(device_name),
-          manufacturer = VALUES(manufacturer),
-          model = VALUES(model),
-          android_version = VALUES(android_version),
-          android_id = VALUES(android_id),
-          sim_ready = VALUES(sim_ready),
-          gateway_token = VALUES(gateway_token),
-          status = 'ONLINE',
-          last_seen = NOW();
-      `;
-      await db.query(upsertSql, [
-        deviceRecord.deviceId,
-        deviceRecord.deviceName,
-        deviceRecord.manufacturer,
-        deviceRecord.model,
-        deviceRecord.androidVersion,
-        deviceRecord.androidId,
-        deviceRecord.simReady,
-        deviceRecord.gatewayToken
-      ]);
-    } catch (dbErr) {
-      console.warn('[Gateway DB Warning] MySQL unavailable, using in-memory store:', dbErr.message);
-      memoryDevices.set(deviceId, deviceRecord);
-    }
-
+    const gatewayToken = await upsertGatewayDevice(body);
     return res.status(200).json({
       success: true,
       gatewayToken,
@@ -98,6 +103,50 @@ async function registerDevice(req, res) {
     return res.status(500).json({
       success: false,
       error: err.message || 'Internal server error during registration'
+    });
+  }
+}
+
+/**
+ * 1b. POST /api/gateway/pair
+ * Pair and register an Android SMS Gateway device using a short-lived QR pairing code.
+ */
+async function pairWithCode(req, res) {
+  try {
+    const body = req.body || {};
+    if (!body.pairCode) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required field: pairCode'
+      });
+    }
+    if (!body.deviceId) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required field: deviceId'
+      });
+    }
+
+    const check = consumePairingCode(body.pairCode);
+    if (!check.valid) {
+      return res.status(401).json({
+        success: false,
+        error: check.reason
+      });
+    }
+
+    const gatewayToken = await upsertGatewayDevice(body);
+    return res.status(200).json({
+      success: true,
+      gatewayToken,
+      serverUrl: check.serverUrl,
+      message: 'Gateway device paired and registered successfully'
+    });
+  } catch (err) {
+    console.error('[Gateway Pair Error]', err);
+    return res.status(500).json({
+      success: false,
+      error: err.message || 'Internal server error during QR pairing'
     });
   }
 }
@@ -461,6 +510,7 @@ function verifyGatewayToken(req, res, next) {
 
 module.exports = {
   registerDevice,
+  pairWithCode,
   getDevices,
   sendSms,
   queueSmsJob,

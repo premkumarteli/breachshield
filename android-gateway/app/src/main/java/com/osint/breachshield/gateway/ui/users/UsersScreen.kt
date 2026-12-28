@@ -22,8 +22,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.osint.breachshield.gateway.data.api.ActiveUserItem
 import com.osint.breachshield.gateway.ui.components.AmbientCyberCanvas
 import com.osint.breachshield.gateway.ui.components.GlassCard
-import com.osint.breachshield.gateway.ui.components.StatusBadge
-import com.osint.breachshield.gateway.ui.theme.*
+import com.osint.breachshield.gateway.ui.theme.AppIcon
+import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
+import com.osint.breachshield.gateway.ui.theme.liquidGlass
+import com.osint.breachshield.gateway.ui.theme.tactilePress
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -37,10 +40,10 @@ fun UsersScreen(
     val userHistory by viewModel.filteredUserHistory.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val actionFeedback by viewModel.actionFeedback.collectAsState()
+    val semantic = LocalSemanticColors.current
 
     var selectedActiveUser by remember { mutableStateOf<ActiveUserItem?>(null) }
 
-    // User Detail & Interactive Management Dialog
     if (selectedActiveUser != null) {
         val user = selectedActiveUser!!
         AlertDialog(
@@ -50,41 +53,40 @@ fun UsersScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AppIcon(
-                        icon = AppIconType.Users,
-                        modifier = Modifier.size(20.dp),
-                        tint = AccentCyan
-                    )
+                    AppIcon(AppIconType.Users, Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
                     Text(
                         "USER SESSION MANAGEMENT",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = AccentCyan
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Target: ${user.userTarget}", color = SlateTextPrimary, fontWeight = FontWeight.Bold)
-                    Text("State: ${user.state}", color = if (user.state == "ONLINE") MatrixGreen else WarningAmber, fontWeight = FontWeight.SemiBold)
-                    Text("Client: ${user.browser} on ${user.os} (${user.device})", color = SlateTextSecondary, fontSize = 12.sp)
-                    Text("Masked IP: ${user.maskedIp}", color = SlateTextSecondary, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-                    Text("Current Page: ${user.currentPage}", color = SlateTextSecondary, fontSize = 12.sp)
-                    Text("Session ID: ${user.sessionId}", color = SlateTextMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                    Text("Target: ${user.userTarget}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text(
+                        "State: ${user.state}",
+                        color = if (user.state == "ONLINE") semantic.success else semantic.warning,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text("Client: ${user.browser} on ${user.os} (${user.device})", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text("Masked IP: ${user.maskedIp}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    Text("Current Page: ${user.currentPage}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text("Session ID: ${user.sessionId}", color = MaterialTheme.colorScheme.outline, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
 
                     Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = GlassBorderColor.copy(alpha = 0.1f))
+                    HorizontalDivider(color = semantic.hairline)
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    Text("ADMINISTRATIVE ACTIONS", color = SlateTextMuted, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                    Text("ADMINISTRATIVE ACTIONS", color = MaterialTheme.colorScheme.outline, fontSize = 10.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
 
-                    // Terminate Session Button
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(CriticalRed)
+                            .background(semantic.critical)
                             .tactilePress {
                                 viewModel.terminateSession(user.sessionId)
                                 selectedActiveUser = null
@@ -95,13 +97,12 @@ fun UsersScreen(
                         Text("Terminate Session Immediately", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
 
-                    // Blacklist Target Button
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF1E293B))
-                            .border(1.dp, WarningAmber, RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(1.dp, semantic.warning, RoundedCornerShape(12.dp))
                             .tactilePress {
                                 viewModel.blacklistTarget(user.userTarget)
                                 selectedActiveUser = null
@@ -109,16 +110,16 @@ fun UsersScreen(
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Blacklist Target Email/Phone", color = WarningAmber, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Blacklist Target Email/Phone", color = semantic.warning, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { selectedActiveUser = null }) {
-                    Text("Close", color = SlateTextSecondary)
+                    Text("Close", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            containerColor = Color(0xFF0A1324),
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(24.dp)
         )
     }
@@ -127,11 +128,12 @@ fun UsersScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(top = 28.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 158.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Top Header
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -141,7 +143,7 @@ fun UsersScreen(
                     Column {
                         Text(
                             text = "CITIZEN SESSIONS",
-                            color = SlateTextMuted,
+                            color = MaterialTheme.colorScheme.outline,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
@@ -149,10 +151,9 @@ fun UsersScreen(
                         )
                         Text(
                             text = "Website Users",
-                            color = SlateTextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 26.sp,
-                            fontWeight = FontWeight.Black,
-                            fontFamily = FontFamily.Monospace
+                            fontWeight = FontWeight.Bold
                         )
                     }
 
@@ -160,14 +161,14 @@ fun UsersScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(MatrixGreen.copy(alpha = 0.14f))
-                                .border(1.dp, MatrixGreen.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                                .background(semantic.success.copy(alpha = 0.14f))
+                                .border(1.dp, semantic.success.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
                             Text(
                                 text = "${activeUsers.size} Online",
-                                color = MatrixGreen,
-                                fontSize = 13.sp,
+                                color = semantic.success,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace
                             )
@@ -176,41 +177,41 @@ fun UsersScreen(
                 }
             }
 
-            // Action Feedback Toast Banner
             if (actionFeedback != null) {
                 item {
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
-                        borderColor = AccentCyan
+                        borderColor = MaterialTheme.colorScheme.primary
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(actionFeedback ?: "", color = AccentCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                actionFeedback ?: "",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
                             IconButton(onClick = viewModel::clearFeedback) {
-                                AppIcon(
-                                    icon = AppIconType.Warning,
-                                    modifier = Modifier.size(14.dp),
-                                    tint = SlateTextSecondary
-                                )
+                                AppIcon(AppIconType.Close, Modifier.size(16.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                 }
             }
 
-            // iOS Liquid Glass Segmented Control (Active vs History)
             item {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .liquidGlass(
                             shape = RoundedCornerShape(20.dp),
-                            fillColor = Color(0xFF091224).copy(alpha = 0.85f),
-                            borderBrush = LiquidGlassSpecularBorder,
-                            elevation = 4.dp
+                            elevation = 4.dp,
+                            hasSheen = false,
+                            useLiveBlur = true
                         )
                         .padding(4.dp)
                 ) {
@@ -219,7 +220,7 @@ fun UsersScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(if (currentTab == UserTab.ACTIVE) AccentCyan.copy(alpha = 0.18f) else Color.Transparent)
+                                .background(if (currentTab == UserTab.ACTIVE) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent)
                                 .clickable { viewModel.selectTab(UserTab.ACTIVE) }
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center
@@ -231,14 +232,13 @@ fun UsersScreen(
                                 AppIcon(
                                     icon = AppIconType.Users,
                                     modifier = Modifier.size(15.dp),
-                                    tint = if (currentTab == UserTab.ACTIVE) AccentCyan else SlateTextMuted
+                                    tint = if (currentTab == UserTab.ACTIVE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                 )
                                 Text(
                                     text = "Active (${activeUsers.size})",
-                                    color = if (currentTab == UserTab.ACTIVE) AccentCyan else SlateTextMuted,
+                                    color = if (currentTab == UserTab.ACTIVE) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    fontFamily = FontFamily.Monospace
+                                    fontSize = 13.sp
                                 )
                             }
                         }
@@ -247,7 +247,7 @@ fun UsersScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(if (currentTab == UserTab.HISTORY) AccentCyan.copy(alpha = 0.18f) else Color.Transparent)
+                                .background(if (currentTab == UserTab.HISTORY) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent)
                                 .clickable { viewModel.selectTab(UserTab.HISTORY) }
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center
@@ -259,14 +259,13 @@ fun UsersScreen(
                                 AppIcon(
                                     icon = AppIconType.Activity,
                                     modifier = Modifier.size(15.dp),
-                                    tint = if (currentTab == UserTab.HISTORY) AccentCyan else SlateTextMuted
+                                    tint = if (currentTab == UserTab.HISTORY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                 )
                                 Text(
                                     text = "History (${userHistory.size})",
-                                    color = if (currentTab == UserTab.HISTORY) AccentCyan else SlateTextMuted,
+                                    color = if (currentTab == UserTab.HISTORY) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    fontFamily = FontFamily.Monospace
+                                    fontSize = 13.sp
                                 )
                             }
                         }
@@ -274,52 +273,42 @@ fun UsersScreen(
                 }
             }
 
-            // Search Filter Input with iOS styling
             item {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = viewModel::onSearchQueryChange,
-                    placeholder = { Text("Filter email, phone, IP, or browser...", color = SlateTextMuted, fontSize = 12.sp) },
+                    placeholder = { Text("Filter email, phone, IP, or browser...", color = MaterialTheme.colorScheme.outline, fontSize = 12.sp) },
                     singleLine = true,
                     leadingIcon = {
-                        AppIcon(
-                            icon = AppIconType.Search,
-                            modifier = Modifier.size(18.dp),
-                            tint = SlateTextMuted
-                        )
+                        AppIcon(AppIconType.Search, Modifier.size(18.dp), MaterialTheme.colorScheme.outline)
                     },
                     trailingIcon = {
                         if (searchQuery.isNotBlank()) {
                             IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
-                                AppIcon(
-                                    icon = AppIconType.Warning,
-                                    modifier = Modifier.size(14.dp),
-                                    tint = SlateTextSecondary
-                                )
+                                AppIcon(AppIconType.Close, Modifier.size(15.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = AccentCyan,
-                        unfocusedBorderColor = GlassBorderColor,
-                        focusedTextColor = SlateTextPrimary,
-                        unfocusedTextColor = SlateTextPrimary,
-                        focusedContainerColor = Color(0xFF0F172A).copy(alpha = 0.6f),
-                        unfocusedContainerColor = Color(0xFF0F172A).copy(alpha = 0.6f)
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = semantic.hairline,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.56f)
                     ),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
 
-            // Active Users List
             if (currentTab == UserTab.ACTIVE) {
                 if (activeUsers.isEmpty()) {
                     item {
                         GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 text = "No visitors actively looking up breaches currently.",
-                                color = SlateTextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
                         }
@@ -348,11 +337,11 @@ fun UsersScreen(
                                             modifier = Modifier
                                                 .size(8.dp)
                                                 .clip(CircleShape)
-                                                .background(if (user.state == "ONLINE") MatrixGreen else WarningAmber)
+                                                .background(if (user.state == "ONLINE") semantic.success else semantic.warning)
                                         )
                                         Text(
                                             text = user.userTarget,
-                                            color = SlateTextPrimary,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp
                                         )
@@ -360,13 +349,13 @@ fun UsersScreen(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = "${user.browser} · ${user.os} (${user.device})",
-                                        color = SlateTextSecondary,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = 12.sp
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "Active $timeAgoStr · IP ${user.maskedIp}",
-                                        color = SlateTextMuted,
+                                        color = MaterialTheme.colorScheme.outline,
                                         fontSize = 11.sp,
                                         fontFamily = FontFamily.Monospace
                                     )
@@ -378,28 +367,23 @@ fun UsersScreen(
                                 ) {
                                     Text(
                                         text = "Manage",
-                                        color = AccentCyan,
+                                        color = MaterialTheme.colorScheme.primary,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    AppIcon(
-                                        icon = AppIconType.ChevronRight,
-                                        modifier = Modifier.size(12.dp),
-                                        tint = AccentCyan
-                                    )
+                                    AppIcon(AppIconType.ChevronRight, Modifier.size(14.dp), MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
                     }
                 }
             } else {
-                // User History List
                 if (userHistory.isEmpty()) {
                     item {
                         GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 text = "No historical sessions recorded yet.",
-                                color = SlateTextSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
                         }
@@ -418,19 +402,19 @@ fun UsersScreen(
                                 Column {
                                     Text(
                                         text = item.userTarget,
-                                        color = SlateTextPrimary,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp
                                     )
                                     Spacer(modifier = Modifier.height(3.dp))
                                     Text(
                                         text = "Last seen · $dateStr · ${item.durationSeconds / 60} min duration",
-                                        color = SlateTextSecondary,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = 11.sp
                                     )
                                     Text(
                                         text = "${item.browser} / ${item.os} · IP ${item.maskedIp}",
-                                        color = SlateTextMuted,
+                                        color = MaterialTheme.colorScheme.outline,
                                         fontSize = 11.sp,
                                         fontFamily = FontFamily.Monospace
                                     )

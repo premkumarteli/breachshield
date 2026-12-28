@@ -126,6 +126,11 @@ app.get('/api/auth/ping', (req, res) => {
 // WebSocket Server for Android Gateway Relay
 const { setupGatewayWebSocket, closeGatewayWebSocket } = require('./gateway/gatewayWs');
 const { closePool } = require('./auth/db');
+const {
+  printStartupPairingBanner,
+  startMdnsBroadcast,
+  stopMdnsBroadcast
+} = require('./services/pairingService');
 const server = http.createServer(app);
 setupGatewayWebSocket(server);
 
@@ -153,6 +158,8 @@ async function startServer(port = PORT) {
         recoverPendingBatches().catch((err) => {
           console.error('[STARTUP] Blockchain batch recovery warning:', err.message || err);
         });
+        printStartupPairingBanner(port);
+        startMdnsBroadcast(port);
       }
       resolve(server);
     });
@@ -161,6 +168,7 @@ async function startServer(port = PORT) {
 
 /** Gracefully release network and database resources. */
 async function stopServer() {
+  stopMdnsBroadcast();
   closeGatewayWebSocket(server);
   if (server.listening) {
     await new Promise((resolve) => server.close(() => resolve()));

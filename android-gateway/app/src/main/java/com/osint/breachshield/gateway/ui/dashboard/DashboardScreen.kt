@@ -1,7 +1,6 @@
 package com.osint.breachshield.gateway.ui.dashboard
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -18,9 +18,12 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.osint.breachshield.gateway.data.db.SmsLog
 import com.osint.breachshield.gateway.data.ws.ConnectionStatus
+import com.osint.breachshield.gateway.ui.components.AmbientCyberCanvas
 import com.osint.breachshield.gateway.ui.components.GlassCard
 import com.osint.breachshield.gateway.ui.components.StatusBadge
-import com.osint.breachshield.gateway.ui.theme.*
+import com.osint.breachshield.gateway.ui.theme.AppIcon
+import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -35,6 +38,7 @@ fun DashboardScreen(
     val recentLogs by viewModel.recentSmsLogs.collectAsState()
     val sentToday by viewModel.sentCountToday.collectAsState()
     val failedToday by viewModel.failedCountToday.collectAsState()
+    val semantic = LocalSemanticColors.current
 
     LaunchedEffect(Unit) {
         viewModel.reconnect()
@@ -50,13 +54,13 @@ fun DashboardScreen(
                     "RESET HARDWARE NODE",
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
-                    color = CriticalRed
+                    color = semantic.critical
                 )
             },
             text = {
                 Text(
                     "Are you sure you want to reset this hardware node registration and re-establish link to the backend?",
-                    color = SlateTextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             confirmButton = {
@@ -66,160 +70,155 @@ fun DashboardScreen(
                         viewModel.logout()
                         onLogout?.invoke()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CriticalRed)
+                    colors = ButtonDefaults.buttonColors(containerColor = semantic.critical)
                 ) {
-                    Text("Confirm Reset", fontWeight = FontWeight.Bold)
+                    Text("Confirm Reset", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetDialog = false }) {
-                    Text("Cancel", color = SlateTextSecondary)
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
-            containerColor = ObsidianSurface,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(16.dp)
         )
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "HARDWARE",
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 17.sp,
-                            color = AccentCyan,
-                            letterSpacing = 1.sp
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            "RELAY CONSOLE",
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Light,
-                            fontSize = 17.sp,
-                            color = SlateTextSecondary,
-                            letterSpacing = 1.sp
-                        )
-                    }
-                },
-                navigationIcon = {
-                    if (onBack != null) {
-                        TextButton(onClick = onBack) {
-                            Text("← Back", color = AccentCyan)
+    AmbientCyberCanvas(includeHazeSource = false) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "HARDWARE",
+                                fontFamily = FontFamily.SansSerif,
+                                fontWeight = FontWeight.Black,
+                                fontSize = 17.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                letterSpacing = 1.sp
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                "RELAY CONSOLE",
+                                fontFamily = FontFamily.SansSerif,
+                                fontWeight = FontWeight.Light,
+                                fontSize = 17.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                letterSpacing = 1.sp
+                            )
                         }
-                    }
-                },
-                actions = {
-                    Button(
-                        onClick = { showResetDialog = true },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CriticalRed.copy(alpha = 0.12f),
-                            contentColor = CriticalRed
-                        ),
-                        border = BorderStroke(1.dp, CriticalRed.copy(alpha = 0.4f)),
-                        shape = RoundedCornerShape(8.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            "RESET",
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ObsidianBg
-                )
-            )
-        },
-        containerColor = ObsidianBg
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                StatusCard(
-                    status = connectionStatus,
-                    deviceId = viewModel.deviceId,
-                    serverUrl = viewModel.serverUrl,
-                    onReconnect = { viewModel.reconnect() }
-                )
-            }
-
-            item {
-                StatsGrid(sentToday, failedToday)
-            }
-
-            item {
-                // Section Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "INBOUND TELEMETRY STREAM",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AccentCyan,
-                        letterSpacing = 1.sp
+                    },
+                    navigationIcon = {
+                        if (onBack != null) {
+                            IconButton(onClick = onBack) {
+                                AppIcon(AppIconType.ArrowLeft, Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    },
+                    actions = {
+                        Button(
+                            onClick = { showResetDialog = true },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = semantic.critical.copy(alpha = 0.12f),
+                                contentColor = semantic.critical
+                            ),
+                            border = BorderStroke(1.dp, semantic.critical.copy(alpha = 0.4f)),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text("RESET", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.85f)
                     )
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = Color(0xFF1E293B)
+                )
+            },
+            containerColor = Color.Transparent
+        ) { padding ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 40.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    StatusCard(
+                        status = connectionStatus,
+                        deviceId = viewModel.deviceId,
+                        serverUrl = viewModel.serverUrl,
+                        onReconnect = { viewModel.reconnect() }
+                    )
+                }
+
+                item {
+                    StatsGrid(sentToday, failedToday)
+                }
+
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${recentLogs.size} EVENTS",
+                            text = "INBOUND TELEMETRY STREAM",
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = SlateTextSecondary,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            color = MaterialTheme.colorScheme.primary,
+                            letterSpacing = 1.sp
                         )
-                    }
-                }
-            }
-
-            if (recentLogs.isEmpty()) {
-                item {
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Text(
-                                text = "⚡ ACTIVE RELAY STANDBY",
+                                text = "${recentLogs.size} EVENTS",
                                 fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MatrixGreen,
-                                fontSize = 13.sp
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "Physical device is listening for OTP SMS commands dispatched from BreachShield backend via WebSocket channel...",
-                                fontFamily = FontFamily.Monospace,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = SlateTextMuted,
-                                lineHeight = 18.sp
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
                     }
                 }
-            } else {
-                items(recentLogs) { log ->
-                    SmsLogItem(log)
+
+                if (recentLogs.isEmpty()) {
+                    item {
+                        GlassCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "ACTIVE RELAY STANDBY",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    color = semantic.success,
+                                    fontSize = 13.sp
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Physical device is listening for OTP SMS commands dispatched from BreachShield backend via WebSocket channel...",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.outline,
+                                    lineHeight = 18.sp
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    items(recentLogs) { log ->
+                        SmsLogItem(log)
+                    }
                 }
             }
         }
@@ -233,6 +232,7 @@ fun StatusCard(
     serverUrl: String,
     onReconnect: () -> Unit = {}
 ) {
+    val semantic = LocalSemanticColors.current
     val statusText = when (status) {
         ConnectionStatus.CONNECTED -> "ONLINE"
         ConnectionStatus.CONNECTING -> "STANDBY"
@@ -245,17 +245,17 @@ fun StatusCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
                     text = "HARDWARE NODE STATUS",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = SlateTextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = if (status == ConnectionStatus.CONNECTED) "WebSocket Channel Active" else "Re-establishing Relay Link",
-                    color = SlateTextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -264,10 +264,9 @@ fun StatusCard(
         }
 
         Spacer(modifier = Modifier.height(14.dp))
-        HorizontalDivider(color = GlassBorderColor)
+        HorizontalDivider(color = semantic.hairline)
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Telemetry Fields
         TelemetryRow("NODE ID", deviceId)
         Spacer(modifier = Modifier.height(6.dp))
         TelemetryRow("SERVER", serverUrl)
@@ -277,16 +276,15 @@ fun StatusCard(
             Button(
                 onClick = onReconnect,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = AccentCyan.copy(alpha = 0.15f),
-                    contentColor = AccentCyan
+                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 ),
-                border = BorderStroke(1.dp, AccentCyan.copy(alpha = 0.5f)),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "⚡ TAP TO CONNECT / RETRY LINK",
-                    fontFamily = FontFamily.Monospace,
+                    text = "TAP TO CONNECT / RETRY LINK",
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
@@ -307,13 +305,12 @@ fun TelemetryRow(label: String, value: String) {
             fontFamily = FontFamily.Monospace,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
-            color = SlateTextMuted
+            color = MaterialTheme.colorScheme.outline
         )
         Text(
             text = value,
-            fontFamily = FontFamily.Monospace,
             fontSize = 11.sp,
-            color = SlateTextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Medium
         )
     }
@@ -321,31 +318,17 @@ fun TelemetryRow(label: String, value: String) {
 
 @Composable
 fun StatsGrid(sent: Int, failed: Int) {
+    val semantic = LocalSemanticColors.current
     val total = sent + failed
-    val successRate = if (total > 0) ((sent.toDouble() / total) * 100).toInt() else 100
+    val successRate = if (total > 0) "${((sent.toDouble() / total) * 100).toInt()}%" else "—"
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        StatBox(
-            label = "DISPATCHED",
-            value = "$sent",
-            accentColor = MatrixGreen,
-            modifier = Modifier.weight(1f)
-        )
-        StatBox(
-            label = "FAILED",
-            value = "$failed",
-            accentColor = if (failed > 0) CriticalRed else SlateTextMuted,
-            modifier = Modifier.weight(1f)
-        )
-        StatBox(
-            label = "SUCCESS",
-            value = "$successRate%",
-            accentColor = AccentCyan,
-            modifier = Modifier.weight(1f)
-        )
+        StatBox("DISPATCHED", "$sent", semantic.success, Modifier.weight(1f))
+        StatBox("FAILED", "$failed", if (failed > 0) semantic.critical else MaterialTheme.colorScheme.outline, Modifier.weight(1f))
+        StatBox("SUCCESS", successRate, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
     }
 }
 
@@ -361,14 +344,13 @@ fun StatBox(label: String, value: String, accentColor: Color, modifier: Modifier
                 fontFamily = FontFamily.Monospace,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = SlateTextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 letterSpacing = 0.5.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = value,
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.merge(TextStyle(fontFeatureSettings = "tnum")),
                 fontWeight = FontWeight.Black,
                 color = accentColor
             )
@@ -390,17 +372,15 @@ fun SmsLogItem(log: SmsLog) {
             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
                     text = "TARGET: ${log.phoneNumber}",
-                    fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
-                    color = AccentCyan
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = log.message,
-                    fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
-                    color = SlateTextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2
                 )
             }
@@ -411,7 +391,7 @@ fun SmsLogItem(log: SmsLog) {
                     text = time,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 10.sp,
-                    color = SlateTextMuted
+                    color = MaterialTheme.colorScheme.outline
                 )
             }
         }

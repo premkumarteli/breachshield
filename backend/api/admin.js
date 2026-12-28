@@ -27,6 +27,7 @@ const {
 } = require('../services/auditService');
 const { activeSockets } = require('../gateway/gatewayWs');
 const { memoryDevices, memoryLogs } = require('../gateway/controllers/gatewayController');
+const { generatePairingQrData, getDefaultServerUrl } = require('../services/pairingService');
 
 const router = express.Router();
 
@@ -618,6 +619,28 @@ router.put('/settings', requireAdminToken, (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 13. GET /api/admin/pairing-qr (Mint fresh single-use QR pairing payload for mobile app)
+router.get('/pairing-qr', requireAdminToken, async (req, res) => {
+  try {
+    const reqHost = req.get('host');
+    const isLocalhost = !reqHost || /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqHost);
+    const serverUrl = isLocalhost ? getDefaultServerUrl() : `${req.protocol}://${reqHost}`;
+    const qr = await generatePairingQrData(serverUrl);
+    logActivity(req.adminUser?.email || 'ADMIN', 'MINT_PAIRING_QR', qr.serverUrl, 'SUCCESS');
+    res.json({
+      success: true,
+      pairUri: qr.pairUri,
+      serverUrl: qr.serverUrl,
+      code: qr.code,
+      expiresAt: qr.expiresAt,
+      dataUrl: qr.dataUrl,
+      svg: qr.svg
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message || 'Failed to generate pairing QR' });
   }
 });
 

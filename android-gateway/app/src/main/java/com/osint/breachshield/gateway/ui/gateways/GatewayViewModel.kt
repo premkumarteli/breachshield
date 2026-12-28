@@ -1,8 +1,11 @@
 package com.osint.breachshield.gateway.ui.gateways
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.osint.breachshield.gateway.data.api.*
@@ -76,8 +79,12 @@ class GatewayViewModel @Inject constructor(
                 val res = api.registerDevice(req)
                 if (res.success && !res.gatewayToken.isNullOrBlank()) {
                     preferenceManager.saveRegistrationData(serverUrl, res.gatewayToken)
-                    startService()
-                    _actionMessage.value = "Device registered as active SMS Gateway!"
+                    if (hasSmsPermission()) {
+                        startService()
+                        _actionMessage.value = "Device registered as an active SMS relay."
+                    } else {
+                        _actionMessage.value = "Device registered. Grant SMS permission in Android Settings to activate message delivery."
+                    }
                     refreshAll()
                 } else {
                     _actionMessage.value = res.message ?: "Failed to register gateway."
@@ -149,7 +156,14 @@ class GatewayViewModel @Inject constructor(
         }
     }
 
+    private fun hasSmsPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+
     private fun startService() {
+        if (!hasSmsPermission()) {
+            _actionMessage.value = "SMS permission is required before this device can relay messages. Enable it in Android Settings."
+            return
+        }
         try {
             val intent = Intent(context, GatewayForegroundService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

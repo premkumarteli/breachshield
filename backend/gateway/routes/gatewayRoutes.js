@@ -20,6 +20,12 @@ const registerLimiter = rateLimit({
 router.post('/register', registerLimiter, gatewayController.registerDevice);
 
 /**
+ * @route   POST /api/gateway/pair
+ * @desc    Pair & register an Android SMS Gateway device using a short-lived QR code
+ */
+router.post('/pair', registerLimiter, gatewayController.pairWithCode);
+
+/**
  * @route   GET /api/gateway/devices
  * @desc    List all registered SMS gateway devices (Requires user OTP auth token)
  */

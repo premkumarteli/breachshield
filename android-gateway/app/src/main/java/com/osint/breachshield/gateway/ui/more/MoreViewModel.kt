@@ -4,8 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.osint.breachshield.gateway.data.api.*
 import com.osint.breachshield.gateway.data.prefs.PreferenceManager
+import android.content.Context
+import com.osint.breachshield.gateway.util.DeviceUtils
 import com.osint.breachshield.gateway.util.NetworkErrorParser
+import com.osint.breachshield.gateway.util.ParsedPairingPayload
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -14,7 +18,8 @@ import javax.inject.Inject
 @HiltViewModel
 class MoreViewModel @Inject constructor(
     private val api: BreachShieldApi,
-    private val preferenceManager: PreferenceManager
+    private val preferenceManager: PreferenceManager,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _alerts = MutableStateFlow<List<AlertItem>>(emptyList())
@@ -37,6 +42,11 @@ class MoreViewModel @Inject constructor(
 
     private val _statusMessage = MutableStateFlow<String?>(null)
     val statusMessage = _statusMessage.asStateFlow()
+
+    private val _pairingQr = MutableStateFlow<PairingQrResponse?>(null)
+    val pairingQr = _pairingQr.asStateFlow()
+
+    fun getStoredServerUrl(): String = preferenceManager.getServerUrl()
 
     init {
         loadAll()
@@ -156,6 +166,57 @@ class MoreViewModel @Inject constructor(
     fun saveServerUrl(url: String) {
         preferenceManager.setServerUrl(url.trim())
         _statusMessage.value = "Server URL saved."
+    }
+
+    fun applyScannedServer(payload: ParsedPairingPayload) {
+        preferenceManager.setServerUrl(payload.serverUrl)
+        viewModelScope.launch {
+            if (!payload.pairCode.isNullOrBlank()) {
+                try {
+                    val res = api.pairDevice(
+                        PairRequest(
+                            pairCode = payload.pairCode,
+                            deviceId = preferenceManager.getDeviceId(),
+                            deviceName = "${DeviceUtils.getManufacturer()} ${DeviceUtils.getModel()}",
+                            manufacturer = DeviceUtils.getManufacturer(),
+                            model = DeviceUtils.getModel(),
+                            androidVersion = DeviceUtils.getAndroidVersion(),
+                            androidId = DeviceUtils.getAndroidId(context),
+                            simReady = DeviceUtils.isSimReady(context)
+                        )
+                    )
+                    if (res.success && !res.gatewayToken.isNullOrBlank()) {
+                        preferenceManager.saveRegistrationData(payload.serverUrl, res.gatewayToken)
+                        _statusMessage.value = "Paired relay & updated server URL."
+                    }
+                } catch (e: Exception) {
+                    _statusMessage.value = "Server URL updated (QR code pairing note: ${NetworkErrorParser.parse(e)})"
+                }
+            } else {
+                _statusMessage.value = "Server URL updated to ${payload.serverUrl}."
+            }
+            testConnection()
+        }
+    }
+
+    fun fetchAdminPairingQr() {
+        val token = preferenceManager.getAdminToken() ?: return
+        viewModelScope.launch {
+            try {
+                val res = api.getAdminPairingQr("Bearer $token")
+                if (res.success) {
+                    _pairingQr.value = res
+                } else {
+                    _statusMessage.value = res.error ?: "Unable to generate pairing QR."
+                }
+            } catch (e: Exception) {
+                _statusMessage.value = "QR generation failed: ${NetworkErrorParser.parse(e)}"
+            }
+        }
+    }
+
+    fun clearPairingQr() {
+        _pairingQr.value = null
     }
 
     fun logout(onLogoutSuccess: () -> Unit) {

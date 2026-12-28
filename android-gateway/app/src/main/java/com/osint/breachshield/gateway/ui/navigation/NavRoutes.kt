@@ -1,6 +1,8 @@
 package com.osint.breachshield.gateway.ui.navigation
 
 object NavRoutes {
+    const val INTRO = "intro_splash"
+    const val ONBOARDING = "intro_onboarding"
     const val LANDING = "public_landing"
     const val AUTH = "admin_auth"
     const val HOME = "admin_home"

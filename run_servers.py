@@ -99,6 +99,22 @@ def kill_port(port):
         except Exception:
             pass
 
+def get_lan_ipv4():
+    s = None
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        return s.getsockname()[0]
+    except Exception:
+        return "127.0.0.1"
+    finally:
+        if s:
+            try:
+                s.close()
+            except Exception:
+                pass
+
+
 def is_port_open(host, port, timeout=1.0):
     try:
         with socket.create_connection((host, port), timeout=timeout):
@@ -275,7 +291,9 @@ def main():
 
     # Open Browser once everything is verified running
     elapsed_boot = time.monotonic() - launch_t0
-    print(f"\n{GREEN}{BOLD}>>> All systems operational in {elapsed_boot:.1f}s! Opening http://localhost:3000 in browser...{RESET}\n")
+    lan_ip = get_lan_ipv4()
+    print(f"\n{GREEN}{BOLD}>>> All systems operational in {elapsed_boot:.1f}s! Opening http://localhost:3000 in browser...{RESET}")
+    print(f"{CYAN}[ANDROID] LAN Server URL : http://{lan_ip}:5000 (auto-discovered via Wi-Fi mDNS or scan QR above){RESET}\n")
     try:
         webbrowser.open("http://localhost:3000")
     except Exception:

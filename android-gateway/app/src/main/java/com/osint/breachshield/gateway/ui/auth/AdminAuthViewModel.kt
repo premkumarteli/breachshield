@@ -1,18 +1,23 @@
 package com.osint.breachshield.gateway.ui.auth
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.osint.breachshield.gateway.data.api.AdminSendOtpRequest
 import com.osint.breachshield.gateway.data.api.AdminVerifyOtpRequest
 import com.osint.breachshield.gateway.data.api.BreachShieldApi
+import com.osint.breachshield.gateway.data.api.PairRequest
 import com.osint.breachshield.gateway.data.api.RegistrationRequest
 import com.osint.breachshield.gateway.data.prefs.PreferenceManager
 import com.osint.breachshield.gateway.service.GatewayForegroundService
 import com.osint.breachshield.gateway.util.DeviceUtils
 import com.osint.breachshield.gateway.util.NetworkErrorParser
+import com.osint.breachshield.gateway.util.ParsedPairingPayload
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
@@ -37,7 +42,7 @@ class AdminAuthViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<AuthUiState>(AuthUiState.EmailEntry)
     val uiState = _uiState.asStateFlow()
 
-    private val _email = MutableStateFlow(preferenceManager.getAdminEmail() ?: "admin@breachshield.io")
+    private val _email = MutableStateFlow(preferenceManager.getAdminEmail() ?: "")
     val email = _email.asStateFlow()
 
     private val _otp = MutableStateFlow("")
@@ -84,6 +89,33 @@ class AdminAuthViewModel @Inject constructor(
     fun onServerUrlChange(newUrl: String) {
         _serverUrl.value = newUrl
         preferenceManager.setServerUrl(newUrl.trim())
+    }
+
+    fun applyScannedServer(payload: ParsedPairingPayload) {
+        onServerUrlChange(payload.serverUrl)
+        viewModelScope.launch {
+            if (!payload.pairCode.isNullOrBlank()) {
+                try {
+                    val pairRes = api.pairDevice(
+                        PairRequest(
+                            pairCode = payload.pairCode,
+                            deviceId = preferenceManager.getDeviceId(),
+                            deviceName = "${DeviceUtils.getManufacturer()} ${DeviceUtils.getModel()}",
+                            manufacturer = DeviceUtils.getManufacturer(),
+                            model = DeviceUtils.getModel(),
+                            androidVersion = DeviceUtils.getAndroidVersion(),
+                            androidId = DeviceUtils.getAndroidId(context),
+                            simReady = DeviceUtils.isSimReady(context)
+                        )
+                    )
+                    if (pairRes.success && !pairRes.gatewayToken.isNullOrBlank()) {
+                        preferenceManager.saveRegistrationData(payload.serverUrl, pairRes.gatewayToken)
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            testServerConnection()
+        }
     }
 
     fun onEmailChange(newEmail: String) {
@@ -154,15 +186,17 @@ class AdminAuthViewModel @Inject constructor(
                         }
                     } catch (e: Exception) {}
 
-                    // Start Gateway background service
-                    try {
-                        val intent = Intent(context, GatewayForegroundService::class.java)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            context.startForegroundService(intent)
-                        } else {
-                            context.startService(intent)
-                        }
-                    } catch (e: Exception) {}
+                    // Start Gateway background service only if SEND_SMS is granted
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
+                        try {
+                            val intent = Intent(context, GatewayForegroundService::class.java)
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                context.startForegroundService(intent)
+                            } else {
+                                context.startService(intent)
+                            }
+                        } catch (e: Exception) {}
+                    }
 
                     _uiState.value = AuthUiState.Success
                 } else {

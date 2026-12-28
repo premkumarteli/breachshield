@@ -4,9 +4,15 @@ import retrofit2.http.*
 
 interface BreachShieldApi {
 
-    // Gateway Registration
+    // Gateway Registration & QR Pairing
     @POST("/api/gateway/register")
     suspend fun registerDevice(@Body request: RegistrationRequest): RegistrationResponse
+
+    @POST("/api/gateway/pair")
+    suspend fun pairDevice(@Body request: PairRequest): PairResponse
+
+    @GET("/api/admin/pairing-qr")
+    suspend fun getAdminPairingQr(@Header("Authorization") token: String): PairingQrResponse
 
     // Diagnostic Ping
     @GET("/api/admin/ping")
@@ -422,4 +428,33 @@ data class CitizenBreachItem(
     val leakedData: List<String> = emptyList(),
     val pwnCount: Long = 0,
     val description: String? = null
+)
+
+data class PairRequest(
+    val pairCode: String,
+    val deviceId: String,
+    val deviceName: String,
+    val manufacturer: String,
+    val model: String,
+    val androidVersion: String,
+    val androidId: String,
+    val simReady: Boolean
+)
+
+data class PairResponse(
+    val success: Boolean = false,
+    val gatewayToken: String? = null,
+    val serverUrl: String? = null,
+    val message: String? = null,
+    val error: String? = null
+)
+
+data class PairingQrResponse(
+    val success: Boolean = false,
+    val pairUri: String? = null,
+    val serverUrl: String? = null,
+    val code: String? = null,
+    val expiresAt: Long? = null,
+    val dataUrl: String? = null,
+    val error: String? = null
 )

@@ -2,17 +2,14 @@ package com.osint.breachshield.gateway.ui.more
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -21,7 +18,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.osint.breachshield.gateway.ui.components.AmbientCyberCanvas
 import com.osint.breachshield.gateway.ui.components.GlassCard
-import com.osint.breachshield.gateway.ui.theme.*
+import com.osint.breachshield.gateway.ui.theme.AppIcon
+import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
+import com.osint.breachshield.gateway.ui.theme.tactilePress
 
 @Composable
 fun MoreScreen(
@@ -30,10 +30,12 @@ fun MoreScreen(
     onNavigateToBreaches: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToGatewayConsole: () -> Unit = {},
+    onReplayOnboarding: () -> Unit = {},
     onLogout: () -> Unit,
     viewModel: MoreViewModel = hiltViewModel()
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
+    val semantic = LocalSemanticColors.current
 
     if (showLogoutDialog) {
         AlertDialog(
@@ -43,18 +45,14 @@ fun MoreScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AppIcon(
-                        icon = AppIconType.Logout,
-                        modifier = Modifier.size(20.dp),
-                        tint = CriticalRed
-                    )
-                    Text("LOGOUT ADMINISTRATOR", color = CriticalRed, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+                    AppIcon(AppIconType.Logout, Modifier.size(20.dp), semantic.critical)
+                    Text("LOGOUT ADMINISTRATOR", color = semantic.critical, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, fontSize = 14.sp)
                 }
             },
             text = {
                 Text(
                     "Are you sure you want to end this administrative session? Local hardware relays will continue operating in background daemon mode.",
-                    color = SlateTextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 13.sp
                 )
             },
@@ -62,7 +60,7 @@ fun MoreScreen(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(CriticalRed)
+                        .background(semantic.critical)
                         .tactilePress {
                             showLogoutDialog = false
                             viewModel.logout(onLogout)
@@ -74,10 +72,10 @@ fun MoreScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("Cancel", color = SlateTextSecondary, fontSize = 13.sp)
+                    Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 }
             },
-            containerColor = Color(0xFF0A1324),
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(24.dp)
         )
     }
@@ -86,15 +84,17 @@ fun MoreScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp),
-            contentPadding = PaddingValues(top = 28.dp, bottom = 120.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 158.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
                 Column {
                     Text(
                         text = "CONTROL CENTER",
-                        color = SlateTextMuted,
+                        color = MaterialTheme.colorScheme.outline,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
@@ -102,15 +102,13 @@ fun MoreScreen(
                     )
                     Text(
                         text = "System Hub",
-                        color = SlateTextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 26.sp,
-                        fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
 
-            // Security Section
             item {
                 SectionTitle("PERIMETER SECURITY")
                 GlassCard(
@@ -119,17 +117,17 @@ fun MoreScreen(
                 ) {
                     LiquidMenuItem(
                         icon = AppIconType.Alerts,
-                        iconTint = WarningAmber,
-                        iconBg = WarningAmber.copy(alpha = 0.15f),
+                        iconTint = semantic.warning,
+                        iconBg = semantic.warning.copy(alpha = 0.14f),
                         title = "Security Alerts",
                         subtitle = "Real-time threat vectors & intrusion warnings",
                         onClick = onNavigateToAlerts
                     )
-                    HorizontalDivider(color = GlassBorderColor.copy(alpha = 0.08f), modifier = Modifier.padding(start = 52.dp))
+                    HorizontalDivider(color = semantic.hairline, modifier = Modifier.padding(start = 52.dp))
                     LiquidMenuItem(
                         icon = AppIconType.Activity,
-                        iconTint = AccentCyan,
-                        iconBg = AccentCyan.copy(alpha = 0.15f),
+                        iconTint = semantic.accentCyan,
+                        iconBg = semantic.accentCyan.copy(alpha = 0.14f),
                         title = "Audit Activity",
                         subtitle = "Immutable cryptographic activity ledger",
                         onClick = onNavigateToActivity
@@ -137,7 +135,6 @@ fun MoreScreen(
                 }
             }
 
-            // Intelligence Section
             item {
                 SectionTitle("THREAT INTELLIGENCE")
                 GlassCard(
@@ -146,8 +143,8 @@ fun MoreScreen(
                 ) {
                     LiquidMenuItem(
                         icon = AppIconType.Database,
-                        iconTint = AccentViolet,
-                        iconBg = AccentViolet.copy(alpha = 0.15f),
+                        iconTint = semantic.accentIndigo,
+                        iconBg = semantic.accentIndigo.copy(alpha = 0.14f),
                         title = "Breach Intelligence",
                         subtitle = "Indexed catalogs, partition status & leak feeds",
                         onClick = onNavigateToBreaches
@@ -155,7 +152,6 @@ fun MoreScreen(
                 }
             }
 
-            // System Section
             item {
                 SectionTitle("GATEWAY & HARDWARE RELAY")
                 GlassCard(
@@ -164,36 +160,44 @@ fun MoreScreen(
                 ) {
                     LiquidMenuItem(
                         icon = AppIconType.SimCard,
-                        iconTint = MatrixGreen,
-                        iconBg = MatrixGreen.copy(alpha = 0.15f),
+                        iconTint = semantic.success,
+                        iconBg = semantic.success.copy(alpha = 0.14f),
                         title = "Hardware SIM Relay Console",
                         subtitle = "Live WebSocket link & local SIM dispatch stream",
                         onClick = onNavigateToGatewayConsole
                     )
-                    HorizontalDivider(color = GlassBorderColor.copy(alpha = 0.08f), modifier = Modifier.padding(start = 52.dp))
+                    HorizontalDivider(color = semantic.hairline, modifier = Modifier.padding(start = 52.dp))
                     LiquidMenuItem(
                         icon = AppIconType.Settings,
-                        iconTint = SlateTextPrimary,
-                        iconBg = Color(0xFF1E293B),
+                        iconTint = MaterialTheme.colorScheme.onSurface,
+                        iconBg = MaterialTheme.colorScheme.surfaceVariant,
                         title = "System Settings",
-                        subtitle = "Backend endpoints, intervals & cryptographic keys",
+                        subtitle = "Backend endpoints, biometric lock & OTP settings",
                         onClick = onNavigateToSettings
+                    )
+                    HorizontalDivider(color = semantic.hairline, modifier = Modifier.padding(start = 52.dp))
+                    LiquidMenuItem(
+                        icon = AppIconType.World,
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        iconBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        title = "Replay Intro Walkthrough",
+                        subtitle = "Review the BreachShield architecture tour",
+                        onClick = onReplayOnboarding
                     )
                 }
             }
 
-            // Account / Session Section
             item {
                 SectionTitle("ADMINISTRATIVE ACCESS")
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    borderColor = CriticalRed.copy(alpha = 0.4f),
+                    borderColor = semantic.critical.copy(alpha = 0.4f),
                     padding = PaddingValues(vertical = 4.dp, horizontal = 12.dp)
                 ) {
                     LiquidMenuItem(
                         icon = AppIconType.Logout,
-                        iconTint = CriticalRed,
-                        iconBg = CriticalRed.copy(alpha = 0.15f),
+                        iconTint = semantic.critical,
+                        iconBg = semantic.critical.copy(alpha = 0.14f),
                         title = "Terminate Admin Session",
                         subtitle = "Sign out and lock administrative SOC control",
                         onClick = { showLogoutDialog = true },
@@ -209,7 +213,7 @@ fun MoreScreen(
 private fun SectionTitle(title: String) {
     Text(
         text = title,
-        color = SlateTextMuted,
+        color = MaterialTheme.colorScheme.outline,
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         fontFamily = FontFamily.Monospace,
@@ -228,6 +232,7 @@ private fun LiquidMenuItem(
     onClick: () -> Unit,
     isDestructive: Boolean = false
 ) {
+    val semantic = LocalSemanticColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -235,7 +240,6 @@ private fun LiquidMenuItem(
             .padding(vertical = 12.dp, horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // iOS Frosted App Tile
         Box(
             modifier = Modifier
                 .size(40.dp)
@@ -244,12 +248,7 @@ private fun LiquidMenuItem(
                 .border(1.dp, iconTint.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
-            AppIcon(
-                icon = icon,
-                modifier = Modifier.size(20.dp),
-                tint = iconTint,
-                strokeWidth = 2.dp
-            )
+            AppIcon(icon = icon, modifier = Modifier.size(20.dp), tint = iconTint)
         }
 
         Spacer(modifier = Modifier.width(14.dp))
@@ -257,21 +256,21 @@ private fun LiquidMenuItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = if (isDestructive) CriticalRed else SlateTextPrimary,
+                color = if (isDestructive) semantic.critical else MaterialTheme.colorScheme.onSurface,
                 fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = subtitle,
-                color = SlateTextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp
             )
         }
 
         AppIcon(
             icon = AppIconType.ChevronRight,
-            modifier = Modifier.size(14.dp),
-            tint = if (isDestructive) CriticalRed.copy(alpha = 0.6f) else SlateTextMuted
+            modifier = Modifier.size(15.dp),
+            tint = if (isDestructive) semantic.critical.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline
         )
     }
 }
