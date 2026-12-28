@@ -6,6 +6,12 @@ const fs = require('fs');
 const path = require('path');
 const { query } = require('../db');
 const { JWT_SECRET } = require('../../config/env');
+const {
+  registerOrTouchSession,
+  isBlacklisted,
+  isSessionRevoked
+} = require('../../services/sessionTracker');
+const { getRuntimeSettings } = require('../../services/runtimeSettings');
 
 // Try native bcrypt; fallback to bcryptjs if native module is unavailable
 let bcrypt;
@@ -196,6 +202,15 @@ async function ensureTables() {
 // ---------------- ROUTE 1: POST /api/auth/send-otp ----------------
 router.post('/send-otp', async (req, res) => {
   try {
+    const liveSettings = getRuntimeSettings();
+    if (liveSettings.maintenanceMode) {
+      return res.status(503).json({
+        success: false,
+        error: 'Platform is currently in maintenance mode. Please try again later.',
+        code: 'MAINTENANCE_MODE'
+      });
+    }
+
     const rawTarget = String(req.body?.target || req.body?.email || req.body?.phone || '').trim();
     const isTargetEmail = isEmail(rawTarget);
     const isTargetPhone = isPhone(rawTarget) || /^\+?\d{10,13}$/.test(rawTarget.replace(/[\s-]/g, ''));
@@ -205,6 +220,13 @@ router.post('/send-otp', async (req, res) => {
     }
 
     const targetKey = rawTarget.toLowerCase();
+    if (isBlacklisted(targetKey)) {
+      return res.status(403).json({
+        success: false,
+        error: 'This identifier has been suspended by an administrator.',
+        code: 'TARGET_BLACKLISTED'
+      });
+    }
 
     // 1. Check Resend Cooldown (30 seconds)
     const lastSent = resendCooldowns.get(targetKey) || 0;
@@ -214,11 +236,12 @@ router.post('/send-otp', async (req, res) => {
       return res.status(429).json({ success: false, error: `Please wait ${waitSec} seconds before requesting a new OTP.` });
     }
 
-    // 2. Generate 6-digit OTP & Expiry (5 minutes)
+    // 2. Generate 6-digit OTP & Expiry using live settings
     const crypto = require('crypto');
     const code = String(crypto.randomInt(100000, 1000000));
     const hashedOtp = await hashSecret(code);
-    const expiresAt = new Date(now + OTP_EXPIRY_MINUTES * 60 * 1000);
+    const otpExpiryMinutes = Number(liveSettings.otpExpiryMinutes || OTP_EXPIRY_MINUTES || 5);
+    const expiresAt = new Date(now + otpExpiryMinutes * 60 * 1000);
 
     // 3. Store in Database or JSON Fallback
     const otpRecord = {
@@ -249,7 +272,6 @@ router.post('/send-otp', async (req, res) => {
     resendCooldowns.set(targetKey, now);
 
     try {
-      const { registerOrTouchSession } = require('../../services/sessionTracker');
       registerOrTouchSession(targetKey, req.ip, req.headers['user-agent'], '/verify-otp');
     } catch (_) {}
 
@@ -261,9 +283,9 @@ router.post('/send-otp', async (req, res) => {
       try {
         const { queueSmsJob } = require('../../gateway/controllers/gatewayController');
         const formattedPhone = rawTarget.startsWith('+') ? rawTarget : (rawTarget.length === 10 ? `+91${rawTarget}` : `+${rawTarget}`);
-        const template = process.env.SMS_OTP_TEMPLATE || 'Your OSINT BreachShield OTP is {OTP}. Valid for 5 minutes.';
+        const template = liveSettings.smsOtpTemplate || process.env.SMS_OTP_TEMPLATE || 'Your OSINT BreachShield OTP is {OTP}. Valid for 5 minutes.';
         const smsMessage = template.replace('{OTP}', code);
-        
+
         const smsRes = await queueSmsJob(formattedPhone, smsMessage);
         if (smsRes.success) {
           console.log(`[SMS OTP DISPATCHED] To: ${formattedPhone} | Code: [REDACTED] (Device: ${smsRes.deviceId})`);
@@ -281,7 +303,7 @@ router.post('/send-otp', async (req, res) => {
     return res.json({
       success: true,
       message: `OTP sent successfully to ${rawTarget}`,
-      expiresInMinutes: OTP_EXPIRY_MINUTES
+      expiresInMinutes: otpExpiryMinutes
     });
   } catch (err) {
     console.error('send-otp error:', err.message);
@@ -292,6 +314,14 @@ router.post('/send-otp', async (req, res) => {
 // ---------------- ROUTE 2: POST /api/auth/verify-otp ----------------
 router.post('/verify-otp', async (req, res) => {
   try {
+    if (getRuntimeSettings().maintenanceMode) {
+      return res.status(503).json({
+        success: false,
+        error: 'Platform is currently in maintenance mode. Please try again later.',
+        code: 'MAINTENANCE_MODE'
+      });
+    }
+
     const rawTarget = String(req.body?.target || req.body?.email || req.body?.phone || '').trim();
     const isTargetEmail = isEmail(rawTarget);
     const isTargetPhone = isPhone(rawTarget) || /^\+?\d{10,13}$/.test(rawTarget.replace(/[\s-]/g, ''));
@@ -302,6 +332,13 @@ router.post('/verify-otp', async (req, res) => {
     }
 
     const targetKey = rawTarget.toLowerCase();
+    if (isBlacklisted(targetKey)) {
+      return res.status(403).json({
+        success: false,
+        error: 'This identifier has been suspended by an administrator.',
+        code: 'TARGET_BLACKLISTED'
+      });
+    }
     let record = null;
     let isDb = true;
 
@@ -385,9 +422,10 @@ router.post('/verify-otp', async (req, res) => {
       if (item) { item.verified = true; writeJsonFile(OTPS_JSON, otps); }
     }
 
-    // 5. Issue short-lived JWT token authorizing OSINT breach lookups
+    // 5. Register/refresh tracked session and issue JWT bound to sessionId
+    const session = registerOrTouchSession(targetKey, req.ip, req.headers['user-agent'], '/scanning');
     const token = jwt.sign(
-      { target: targetKey, email: targetKey, verified: true },
+      { sid: session.sessionId, target: targetKey, email: targetKey, verified: true },
       JWT_SECRET,
       { expiresIn: '1h' }
     );
@@ -409,6 +447,7 @@ router.post('/verify-otp', async (req, res) => {
     return res.json({
       success: true,
       token,
+      sessionId: session.sessionId,
       target: targetKey,
       email: targetKey,
       message: 'Verification successful'
@@ -434,7 +473,17 @@ router.get('/me', (req, res) => {
     if (!token) return res.status(401).json({ error: 'Not authenticated' });
     const decoded = jwt.verify(token, JWT_SECRET);
     if (!decoded || decoded.verified !== true) return res.status(401).json({ error: 'Not authenticated' });
-    res.json({ user: { email: decoded.email, username: decoded.username || decoded.email?.split('@')[0] || 'User', role: decoded.role || 'user' } });
+    if (decoded.sid && isSessionRevoked(decoded.sid)) {
+      return res.status(401).json({ error: 'Session terminated by administrator', code: 'SESSION_TERMINATED' });
+    }
+    const target = decoded.email || decoded.target;
+    if (target && isBlacklisted(target)) {
+      return res.status(403).json({ error: 'Target access suspended by administrator', code: 'TARGET_BLACKLISTED' });
+    }
+    res.json({
+      sessionId: decoded.sid || null,
+      user: { email: decoded.email, username: decoded.username || decoded.email?.split('@')[0] || 'User', role: decoded.role || 'user' }
+    });
   } catch { res.status(401).json({ error: 'Not authenticated' }); }
 });
 

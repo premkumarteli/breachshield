@@ -40,7 +40,6 @@ import com.osint.breachshield.gateway.ui.gateways.GatewaysScreen
 import com.osint.breachshield.gateway.ui.home.HomeScreen
 import com.osint.breachshield.gateway.ui.intro.IntroSplashScreen
 import com.osint.breachshield.gateway.ui.intro.OnboardingScreen
-import com.osint.breachshield.gateway.ui.landing.LandingScreen
 import com.osint.breachshield.gateway.ui.more.ActivityScreen
 import com.osint.breachshield.gateway.ui.more.AlertsScreen
 import com.osint.breachshield.gateway.ui.more.BreachIntelligenceScreen
@@ -88,8 +87,7 @@ fun AppNavigation(
                             val next = when {
                                 !onboardingSeen -> NavRoutes.ONBOARDING
                                 isLoggedIn && !biometricLockEnabled -> NavRoutes.HOME
-                                isLoggedIn && biometricLockEnabled -> NavRoutes.AUTH
-                                else -> NavRoutes.LANDING
+                                else -> NavRoutes.AUTH
                             }
                             navController.navigate(next) {
                                 popUpTo(NavRoutes.INTRO) { inclusive = true }
@@ -103,28 +101,10 @@ fun AppNavigation(
                     OnboardingScreen(
                         onComplete = {
                             onCompleteOnboarding()
-                            val next = if (isLoggedIn) NavRoutes.HOME else NavRoutes.LANDING
+                            val next = if (isLoggedIn && !biometricLockEnabled) NavRoutes.HOME else NavRoutes.AUTH
                             navController.navigate(next) {
                                 popUpTo(NavRoutes.ONBOARDING) { inclusive = true }
                                 launchSingleTop = true
-                            }
-                        }
-                    )
-                }
-
-                composable(NavRoutes.LANDING) {
-                    LandingScreen(
-                        darkTheme = darkTheme,
-                        onToggleTheme = onToggleTheme,
-                        onThemeButtonPositioned = { origin -> themeToggleOrigin = origin },
-                        onNavigateToAdminAuth = {
-                            if (isLoggedIn && !biometricLockEnabled) {
-                                navController.navigate(NavRoutes.HOME) {
-                                    popUpTo(NavRoutes.LANDING) { inclusive = false }
-                                    launchSingleTop = true
-                                }
-                            } else {
-                                navController.navigate(NavRoutes.AUTH)
                             }
                         }
                     )
@@ -136,15 +116,8 @@ fun AppNavigation(
                         biometricLockEnabled = biometricLockEnabled,
                         onAuthSuccess = {
                             navController.navigate(NavRoutes.HOME) {
-                                popUpTo(NavRoutes.LANDING) { inclusive = false }
+                                popUpTo(NavRoutes.AUTH) { inclusive = true }
                                 launchSingleTop = true
-                            }
-                        },
-                        onBackToLanding = {
-                            if (!navController.popBackStack()) {
-                                navController.navigate(NavRoutes.LANDING) {
-                                    popUpTo(NavRoutes.AUTH) { inclusive = true }
-                                }
                             }
                         },
                         onClearSession = onLogout
@@ -156,12 +129,6 @@ fun AppNavigation(
                         onNavigateToUsers = { navController.navigate(NavRoutes.USERS) },
                         onNavigateToGateways = { navController.navigate(NavRoutes.GATEWAYS) },
                         onNavigateToAlerts = { navController.navigate(NavRoutes.ALERTS) },
-                        onNavigateToLanding = {
-                            navController.navigate(NavRoutes.LANDING) {
-                                popUpTo(NavRoutes.HOME) { inclusive = false }
-                                launchSingleTop = true
-                            }
-                        },
                         darkTheme = darkTheme,
                         onToggleTheme = onToggleTheme,
                         onThemeButtonPositioned = { origin -> themeToggleOrigin = origin }
@@ -203,7 +170,7 @@ fun AppNavigation(
                         onBack = { navController.popBackStack() },
                         onLogout = {
                             onLogout()
-                            navController.navigate(NavRoutes.LANDING) {
+                            navController.navigate(NavRoutes.AUTH) {
                                 popUpTo(0) { inclusive = true }
                             }
                         }
@@ -220,7 +187,7 @@ fun AppNavigation(
                         onReplayOnboarding = { navController.navigate(NavRoutes.ONBOARDING) },
                         onLogout = {
                             onLogout()
-                            navController.navigate(NavRoutes.LANDING) {
+                            navController.navigate(NavRoutes.AUTH) {
                                 popUpTo(0) { inclusive = true }
                             }
                         }
@@ -254,7 +221,7 @@ fun AppNavigation(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .navigationBarsPadding()
-                    .padding(end = 20.dp, bottom = 86.dp)
+                    .padding(end = 22.dp, bottom = 92.dp)
             )
             FloatingBottomBar(
                 currentRoute = currentRoute,
@@ -302,16 +269,16 @@ private fun ThemeRevealOverlay(
             val maxRadius = hypot(size.width, size.height)
             val radius = (maxRadius * p).coerceAtLeast(1f)
             val origin = toggleOrigin ?: Offset(size.width - 80.dp.toPx(), 96.dp.toPx())
-            val waveAlpha = (1f - p) * 0.22f
-            val baseTone = if (darkTheme) Color(0xFF06090F) else Color(0xFFF4F6FA)
-            val rimTone = if (darkTheme) Color(0xFF22D3EE) else Color(0xFF0284C7)
+            val waveAlpha = (1f - p) * 0.24f
+            val baseTone = if (darkTheme) Color(0xFF050607) else Color(0xFFF1F0EB)
+            val rimTone = if (darkTheme) Color(0xFFE7E4DC) else Color(0xFF55595D)
 
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
                         Color.Transparent,
-                        baseTone.copy(alpha = waveAlpha * 0.55f),
-                        rimTone.copy(alpha = waveAlpha),
+                        baseTone.copy(alpha = waveAlpha * 0.65f),
+                        rimTone.copy(alpha = waveAlpha * 0.7f),
                         Color.Transparent
                     ),
                     center = origin,
@@ -321,10 +288,10 @@ private fun ThemeRevealOverlay(
                 center = origin
             )
             drawCircle(
-                color = rimTone.copy(alpha = (1f - p) * 0.42f),
-                radius = radius * 0.92f,
+                color = rimTone.copy(alpha = (1f - p) * 0.32f),
+                radius = radius * 0.94f,
                 center = origin,
-                style = Stroke(width = 2.dp.toPx())
+                style = Stroke(width = 1.5.dp.toPx())
             )
         }
     }

@@ -86,6 +86,7 @@ class UsersViewModel @Inject constructor(
                     _userHistory.value = historyRes.history
                 }
             } catch (e: Exception) {
+                _actionFeedback.value = "Sync failed: ${NetworkErrorParser.parse(e)}"
             } finally {
                 _isLoading.value = false
             }

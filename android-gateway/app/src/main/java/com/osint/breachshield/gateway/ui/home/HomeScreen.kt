@@ -73,7 +73,6 @@ fun HomeScreen(
     onNavigateToUsers: () -> Unit,
     onNavigateToGateways: () -> Unit,
     onNavigateToAlerts: () -> Unit,
-    onNavigateToLanding: () -> Unit = {},
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onThemeButtonPositioned: (Offset) -> Unit = {},
@@ -169,38 +168,27 @@ fun HomeScreen(
             item {
                 FigmaBrandBar(
                     avatarInitials = initials,
-                    onAvatarClick = onNavigateToUsers
-                )
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            text = "$greeting, $adminName",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
-                        Text(
-                            text = "SOC Overview",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.6).sp
-                        )
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    subtitle = "PRIVACY INTELLIGENCE · ADMIN",
+                    trailingActions = {
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(36.dp)
+                                .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = false, useLiveBlur = true)
+                                .semantics { contentDescription = "Refresh server overview" }
+                                .tactilePress(enabled = !isRefreshing) { viewModel.fetchOverview() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AppIcon(
+                                icon = AppIconType.Refresh,
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .rotate(refreshRotation),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
                                 .onGloballyPositioned { coords ->
                                     val pos = coords.positionInRoot()
                                     onThemeButtonPositioned(
@@ -210,7 +198,7 @@ fun HomeScreen(
                                         )
                                     )
                                 }
-                                .liquidGlass(shape = CircleShape, elevation = 3.dp, hasSheen = false, useLiveBlur = true)
+                                .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = false, useLiveBlur = true)
                                 .semantics {
                                     contentDescription = if (darkTheme) "Switch to Pearl light theme" else "Switch to Obsidian dark theme"
                                 }
@@ -220,28 +208,42 @@ fun HomeScreen(
                             AppIcon(
                                 icon = if (darkTheme) AppIconType.ThemeSun else AppIconType.ThemeMoon,
                                 modifier = Modifier
-                                    .size(18.dp)
+                                    .size(16.dp)
                                     .rotate(themeRotation),
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .liquidGlass(shape = CircleShape, elevation = 3.dp, hasSheen = false, useLiveBlur = true)
-                                .semantics { contentDescription = "Refresh server overview" }
-                                .tactilePress(enabled = !isRefreshing) { viewModel.fetchOverview() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AppIcon(
-                                icon = AppIconType.Refresh,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .rotate(refreshRotation),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
                     }
+                )
+            }
+
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = "SECURITY WORKSPACE / OVERVIEW",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        letterSpacing = 1.8.sp
+                    )
+                    Text(
+                        text = "Your security,\nin perspective.",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 29.sp,
+                        lineHeight = 32.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.9).sp
+                    )
+                    Text(
+                        text = "$greeting, $adminName · A focused view of relay availability and verification activity.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp
+                    )
                 }
             }
 
@@ -401,47 +403,6 @@ fun HomeScreen(
                             subtitle = if ((activeAlerts ?: 0) > 0) "$activeAlerts alerts require review" else "Review unresolved platform alerts",
                             tint = semantic.warning,
                             onClick = onNavigateToAlerts
-                        )
-                    }
-                }
-            }
-
-            item {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    elevation = 2.dp,
-                    hasSheen = false,
-                    padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                    onClick = onNavigateToLanding
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        AppIcon(
-                            icon = AppIconType.Search,
-                            modifier = Modifier.size(19.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Citizen lookup portal",
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "Open the verified breach search experience",
-                                color = MaterialTheme.colorScheme.outline,
-                                fontSize = 11.sp
-                            )
-                        }
-                        AppIcon(
-                            icon = AppIconType.ChevronRight,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.outline
                         )
                     }
                 }

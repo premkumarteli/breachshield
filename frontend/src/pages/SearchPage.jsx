@@ -21,6 +21,11 @@ export default function SearchPage() {
   const [apiError, setApiError] = useState('');
 
   useEffect(() => {
+    const notice = sessionStorage.getItem('osint_session_notice');
+    if (notice) {
+      sessionStorage.removeItem('osint_session_notice');
+      setApiError(notice);
+    }
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setDropdownOpen(false);

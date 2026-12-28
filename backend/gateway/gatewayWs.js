@@ -119,11 +119,13 @@ function setupGatewayWebSocket(server) {
           try {
             const { memoryDevices } = require('./controllers/gatewayController');
             if (memoryDevices) {
+              const prev = memoryDevices.get(currentDeviceId) || {};
               memoryDevices.set(currentDeviceId, {
+                ...prev,
                 deviceId: currentDeviceId,
-                deviceName: 'Android SMS Gateway',
+                deviceName: prev.deviceName || 'Android SMS Gateway',
                 status: 'ONLINE',
-                simReady: true,
+                simReady: prev.simReady ?? true,
                 lastSeen: new Date()
               });
             }
@@ -174,6 +176,21 @@ function setupGatewayWebSocket(server) {
             SET status = 'ONLINE', battery_level = ?, signal_strength = ?, last_seen = NOW() 
             WHERE device_id = ?
           `, [data.battery || null, data.signalStrength || null, currentDeviceId]);
+        } catch (_) {}
+        try {
+          const { memoryDevices } = require('./controllers/gatewayController');
+          if (memoryDevices && currentDeviceId) {
+            const prev = memoryDevices.get(currentDeviceId) || {};
+            memoryDevices.set(currentDeviceId, {
+              ...prev,
+              deviceId: currentDeviceId,
+              deviceName: prev.deviceName || 'Android SMS Gateway',
+              status: 'ONLINE',
+              battery: typeof data.battery === 'number' ? data.battery : (prev.battery ?? 85),
+              signal: data.signalStrength || prev.signal || 'Wi-Fi / Cellular',
+              lastSeen: new Date()
+            });
+          }
         } catch (_) {}
 
         ws.send(JSON.stringify({ type: 'PONG', time: Date.now() }));

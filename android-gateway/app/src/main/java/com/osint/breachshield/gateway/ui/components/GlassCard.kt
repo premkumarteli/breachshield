@@ -19,15 +19,15 @@ import com.osint.breachshield.gateway.ui.theme.tactilePress
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(23.dp),
     backgroundColor: Color = Color.Unspecified,
     borderColor: Color? = null,
     borderBrush: Brush? = null,
     borderWidth: Dp = 1.dp,
-    elevation: Dp = 4.dp,
-    hasSheen: Boolean = true,
+    elevation: Dp = 0.dp,
+    hasSheen: Boolean = false,
     useLiveBlur: Boolean = false,
-    padding: PaddingValues = PaddingValues(18.dp),
+    padding: PaddingValues = PaddingValues(17.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {

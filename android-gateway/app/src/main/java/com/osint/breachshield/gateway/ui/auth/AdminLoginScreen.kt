@@ -52,7 +52,6 @@ fun AdminLoginScreen(
     isExistingSession: Boolean = false,
     biometricLockEnabled: Boolean = false,
     onAuthSuccess: () -> Unit,
-    onBackToLanding: (() -> Unit)? = null,
     onClearSession: () -> Unit = {},
     viewModel: AdminAuthViewModel = hiltViewModel()
 ) {
@@ -147,77 +146,39 @@ fun AdminLoginScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 48.dp),
+            contentPadding = PaddingValues(top = 28.dp, bottom = 48.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            if (onBackToLanding != null) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Start
-                    ) {
-                        TextButton(
-                            onClick = onBackToLanding,
-                            contentPadding = PaddingValues(0.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                AppIcon(AppIconType.ArrowLeft, Modifier.size(16.dp), MaterialTheme.colorScheme.primary)
-                                Text(
-                                    text = "Citizen Portal",
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
             item {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Box(
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_breachshield_logo),
+                        contentDescription = "BreachShield fingerprint mark",
                         modifier = Modifier
-                            .size(72.dp)
-                            .scale(logoScale)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
-                            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
-                            .padding(14.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_breachshield_logo),
-                            contentDescription = "BreachShield fingerprint mark",
-                            modifier = Modifier.fillMaxSize(),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
-                        )
-                    }
+                            .size(64.dp)
+                            .scale(logoScale),
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
+                    )
 
                     Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurface)) { append("BREACH") }
-                            withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("SHIELD") }
-                        },
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Black,
+                        text = "BREACHSHIELD",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.SansSerif,
-                        letterSpacing = 2.sp
+                        letterSpacing = 3.2.sp
                     )
                     Text(
-                        text = "ADMIN SOC CONTROL CENTER",
+                        text = "PRIVACY INTELLIGENCE · ADMIN",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         fontFamily = FontFamily.Monospace,
-                        letterSpacing = 1.4.sp
+                        letterSpacing = 1.6.sp
                     )
                 }
             }

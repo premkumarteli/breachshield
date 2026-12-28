@@ -69,6 +69,7 @@ class MoreViewModel @Inject constructor(
                 val setRes = api.getSettings("Bearer $token")
                 if (setRes.success) _settings.value = setRes.settings
             } catch (e: Exception) {
+                _statusMessage.value = "Refresh note: ${NetworkErrorParser.parse(e)}"
             } finally {
                 _isLoading.value = false
             }

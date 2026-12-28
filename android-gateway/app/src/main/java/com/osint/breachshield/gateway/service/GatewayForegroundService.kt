@@ -96,6 +96,17 @@ class GatewayForegroundService : Service() {
             }
         }
 
+        webSocketManager.onAdminCommandReceived = { action ->
+            scope.launch {
+                gatewayDao.insertConnectionLog(
+                    ConnectionLog(
+                        status = "ADMIN_COMMAND",
+                        message = "Executed server command: $action"
+                    )
+                )
+            }
+        }
+
         scope.launch {
             webSocketManager.connectionStatus.collectLatest { status ->
                 val statusText = when (status) {

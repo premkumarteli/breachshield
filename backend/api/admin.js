@@ -15,9 +15,11 @@ const {
   getActiveSessions, 
   getSessionHistory, 
   terminateSession, 
+  terminateSessionsByTarget,
   blacklistTarget, 
   isBlacklisted 
 } = require('../services/sessionTracker');
+const { getRuntimeSettings, updateRuntimeSettings } = require('../services/runtimeSettings');
 const { 
   logActivity, 
   addAlert, 
@@ -33,17 +35,7 @@ const router = express.Router();
 
 // Admin In-memory OTP storage
 const adminOtpStore = new Map();
-
-// Runtime Mutable Settings Store (in-memory with sensible defaults)
-const runtimeSettings = {
-  enableTelegramScraper: process.env.ENABLE_TELEGRAM_SCRAPER === 'true',
-  fallbackToEmail: true,
-  maintenanceMode: false,
-  otpExpiryMinutes: Number(process.env.OTP_EXPIRY_MINUTES) || 5,
-  sessionTimeoutMin: 15,
-  heartbeatIntervalSec: 30,
-  smsOtpTemplate: process.env.SMS_OTP_TEMPLATE || 'Your BreachShield OTP is {OTP}. Valid for 5 minutes.'
-};
+const runtimeSettings = getRuntimeSettings();
 
 // Helper: Mask phone number for administrative SMS logs
 function maskPhone(phone) {
@@ -289,17 +281,22 @@ router.post('/users/:sessionId/terminate', requireAdminToken, (req, res) => {
   }
 });
 
-// 6. POST /api/admin/users/blacklist (Blacklist a target email or phone)
+// 6. POST /api/admin/users/blacklist (Blacklist a target email or phone & kill active sessions)
 router.post('/users/blacklist', requireAdminToken, (req, res) => {
   try {
     const { target, reason } = req.body || {};
     if (!target) return res.status(400).json({ success: false, error: 'Target identifier is required.' });
 
     blacklistTarget(target);
-    logActivity(req.adminUser?.email || 'ADMIN', 'BLACKLIST_TARGET', target, 'SUCCESS', { reason });
-    addAlert('WARNING', 'Target Blacklisted', `Administrator blacklisted target: ${target}`, 'ADMIN');
+    const terminatedCount = terminateSessionsByTarget(target);
+    logActivity(req.adminUser?.email || 'ADMIN', 'BLACKLIST_TARGET', target, 'SUCCESS', { reason, terminatedCount });
+    addAlert('WARNING', 'Target Blacklisted', `Administrator blacklisted target: ${target} (${terminatedCount} active session(s) ended)`, 'ADMIN');
 
-    return res.json({ success: true, message: `Target ${target} has been blacklisted.` });
+    return res.json({
+      success: true,
+      terminatedCount,
+      message: `Target ${target} has been blacklisted.${terminatedCount > 0 ? ` Terminated ${terminatedCount} active session(s).` : ''}`
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -575,47 +572,15 @@ router.get('/settings', requireAdminToken, (req, res) => {
 router.put('/settings', requireAdminToken, (req, res) => {
   try {
     const updates = req.body || {};
-
-    if (typeof updates.enableTelegramScraper === 'boolean') {
-      runtimeSettings.enableTelegramScraper = updates.enableTelegramScraper;
-      process.env.ENABLE_TELEGRAM_SCRAPER = String(updates.enableTelegramScraper);
-    }
-    if (typeof updates.fallbackToEmail === 'boolean') {
-      runtimeSettings.fallbackToEmail = updates.fallbackToEmail;
-    }
-    if (typeof updates.maintenanceMode === 'boolean') {
-      runtimeSettings.maintenanceMode = updates.maintenanceMode;
-    }
-    if (updates.otpExpiryMinutes && Number(updates.otpExpiryMinutes) > 0) {
-      runtimeSettings.otpExpiryMinutes = Number(updates.otpExpiryMinutes);
-    }
-    if (updates.sessionTimeoutMin && Number(updates.sessionTimeoutMin) > 0) {
-      runtimeSettings.sessionTimeoutMin = Number(updates.sessionTimeoutMin);
-    }
-    if (updates.heartbeatIntervalSec && Number(updates.heartbeatIntervalSec) > 0) {
-      runtimeSettings.heartbeatIntervalSec = Number(updates.heartbeatIntervalSec);
-    }
-    if (updates.smsOtpTemplate && typeof updates.smsOtpTemplate === 'string') {
-      runtimeSettings.smsOtpTemplate = updates.smsOtpTemplate;
-    }
+    const updated = updateRuntimeSettings(updates);
 
     logActivity(req.adminUser?.email || 'ADMIN', 'UPDATE_SETTINGS', 'SYSTEM_CONFIG', 'SUCCESS', updates);
     addAlert('INFO', 'Settings Updated', `System settings updated by ${req.adminUser?.email || 'Admin'}`, 'ADMIN');
 
-    // Persist settings to disk
-    try {
-      const settingsPath = path.join(__dirname, '..', '..', 'instance', 'runtime_settings.json');
-      const instanceDir = path.dirname(settingsPath);
-      if (!fs.existsSync(instanceDir)) fs.mkdirSync(instanceDir, { recursive: true });
-      fs.writeFileSync(settingsPath, JSON.stringify(runtimeSettings, null, 2));
-    } catch (persistErr) {
-      console.warn('[Admin] Failed to persist settings:', persistErr.message);
-    }
-
     res.json({
       success: true,
       message: 'System settings updated successfully.',
-      settings: runtimeSettings
+      settings: updated
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

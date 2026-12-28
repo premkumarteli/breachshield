@@ -18,30 +18,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * BreachShield Tactical Obsidian & Pearl design tokens.
- * High-contrast dark surfaces paired with electric cyan/emerald telemetry signals,
- * plus an accessible Pearl light appearance with readable contrast.
+ * BreachShield V10 Contextual Glass design tokens.
+ * Monochrome Obsidian Black dark & Pearl White light palette:
+ * - Content cards stay quiet flat hairline surfaces.
+ * - Live Haze glass is reserved for navigation dock and transient icon controls.
  */
-val ObsidianBg = Color(0xFF06090F)
-val ObsidianSurface = Color(0xFF0D131D)
-val GlassSurfaceColor = Color(0xB30F1725)
-val GlassBorderColor = Color(0x2694A3B8)
-val GlassBorderFocused = Color(0x9922D3EE)
+val ObsidianBg = Color(0xFF050607)
+val ObsidianSurface = Color(0xFF0D0F12)
+val GlassSurfaceColor = Color(0x0AFFFFFF)
+val GlassBorderColor = Color(0x1ADCE0E4)
+val GlassBorderFocused = Color(0x66F4F2EC)
 
-// Legacy aliases preserved for internal semantic consistency
-val AccentCyan = Color(0xFF22D3EE)
-val AccentBlue = Color(0xFF38BDF8)
-val MatrixGreen = Color(0xFF10B981)
-val WarningAmber = Color(0xFFF59E0B)
-val CriticalRed = Color(0xFFF43F5E)
-val AccentViolet = Color(0xFF818CF8)
+// Monochrome accent aliases matching v10 CSS tokens
+val AccentCyan = Color(0xFFE7E4DC)
+val AccentBlue = Color(0xFFC9CDD1)
+val MatrixGreen = Color(0xFFD8D8D2)
+val WarningAmber = Color(0xFFD4C4A4)
+val CriticalRed = Color(0xFFD7A7A7)
+val AccentViolet = Color(0xFFC9CDD1)
 
-val SlateTextPrimary = Color(0xFFF1F5F9)
-val SlateTextSecondary = Color(0xFF94A3B8)
-val SlateTextMuted = Color(0xFF64748B)
+val SlateTextPrimary = Color(0xFFF0F0ED)
+val SlateTextSecondary = Color(0xFFA9ACAE)
+val SlateTextMuted = Color(0xFF858783)
 
-val AmbientCyan = Color(0x1A22D3EE)
-val AmbientCobalt = Color(0x1410B981)
+val AmbientCyan = Color(0x14E7E4DC)
+val AmbientCobalt = Color(0x10C9CDD1)
 
 @Immutable
 data class BreachSemanticColors(
@@ -59,72 +60,72 @@ data class BreachSemanticColors(
 )
 
 private val DarkSemanticColors = BreachSemanticColors(
-    success = Color(0xFF10B981),
-    warning = Color(0xFFF59E0B),
-    critical = Color(0xFFF43F5E),
-    accentCyan = Color(0xFF22D3EE),
-    accentIndigo = Color(0xFF818CF8),
-    hairline = Color(0x2494A3B8),
-    subtleFill = Color(0xFF151E2C),
-    glassFill = Color(0xB80E1522),
-    glassBlurTint = Color(0x8A0B111C),
-    glassBorderTop = Color(0x3DFFFFFF),
-    glassBorderBottom = Color(0x1F22D3EE)
+    success = Color(0xFFD8D8D2),
+    warning = Color(0xFFD4C4A4),
+    critical = Color(0xFFD7A7A7),
+    accentCyan = Color(0xFFE7E4DC),
+    accentIndigo = Color(0xFFC9CDD1),
+    hairline = Color(0x1ADCE0E4),
+    subtleFill = Color(0xFF13161A),
+    glassFill = Color(0x0AFFFFFF),
+    glassBlurTint = Color(0x4D1E2125),
+    glassBorderTop = Color(0x47E6EAEE),
+    glassBorderBottom = Color(0x1FDCE0E4)
 )
 
 private val LightSemanticColors = BreachSemanticColors(
-    success = Color(0xFF059669),
-    warning = Color(0xFFB45309),
-    critical = Color(0xFFE11D48),
-    accentCyan = Color(0xFF0284C7),
-    accentIndigo = Color(0xFF4F46E5),
-    hairline = Color(0x1F0F172A),
-    subtleFill = Color(0xFFE6ECF4),
-    glassFill = Color(0xD9FFFFFF),
-    glassBlurTint = Color(0xB8F8FAFC),
-    glassBorderTop = Color(0x380F172A),
-    glassBorderBottom = Color(0x1C0284C7)
+    success = Color(0xFF44484B),
+    warning = Color(0xFF8A7656),
+    critical = Color(0xFF985D5D),
+    accentCyan = Color(0xFF55595D),
+    accentIndigo = Color(0xFF666A6D),
+    hairline = Color(0x17191C1E),
+    subtleFill = Color(0xFFE5E4DF),
+    glassFill = Color(0x75FFFFFF),
+    glassBlurTint = Color(0x6EFAFAF7),
+    glassBorderTop = Color(0xD1FFFFFF),
+    glassBorderBottom = Color(0x241E2226)
 )
 
 val LocalDarkTheme = staticCompositionLocalOf { true }
 val LocalSemanticColors = staticCompositionLocalOf { DarkSemanticColors }
 
 val LiquidGlassColorScheme = darkColorScheme(
-    primary = Color(0xFF22D3EE),
-    onPrimary = Color(0xFF041018),
-    primaryContainer = Color(0xFF0F2938),
-    onPrimaryContainer = Color(0xFFE0F7FA),
-    secondary = Color(0xFF10B981),
-    onSecondary = Color(0xFF03150E),
+    primary = Color(0xFFF4F2EC),
+    onPrimary = Color(0xFF050607),
+    primaryContainer = Color(0xFF1A1D22),
+    onPrimaryContainer = Color(0xFFF0F0ED),
+    secondary = Color(0xFFD8D8D2),
+    onSecondary = Color(0xFF050607),
     background = ObsidianBg,
     onBackground = SlateTextPrimary,
     surface = ObsidianSurface,
     onSurface = SlateTextPrimary,
-    surfaceVariant = Color(0xFF151E2C),
+    surfaceVariant = Color(0xFF15181C),
     onSurfaceVariant = SlateTextSecondary,
     error = CriticalRed,
-    onError = Color.White,
+    onError = Color(0xFF140909),
     outline = SlateTextMuted,
-    outlineVariant = Color(0x2494A3B8)
+    outlineVariant = Color(0x29DCE0E4)
 )
 
 val PearlColorScheme = lightColorScheme(
-    primary = Color(0xFF0284C7),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE0F2FE),
-    onPrimaryContainer = Color(0xFF082F49),
-    secondary = Color(0xFF059669),
-    onSecondary = Color.White,
-    background = Color(0xFFF4F6FA),
-    onBackground = Color(0xFF0F172A),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFE6ECF4),
-    onSurfaceVariant = Color(0xFF475569),
-    error = Color(0xFFE11D48),
+    primary = Color(0xFF111315),
+    onPrimary = Color(0xFFF1F0EB),
+    primaryContainer = Color(0xFFE5E4DF),
+    onPrimaryContainer = Color(0xFF17191B),
+    secondary = Color(0xFF44484B),
+    onSecondary = Color(0xFFF1F0EB),
+    background = Color(0xFFF1F0EB),
+    onBackground = Color(0xFF17191B),
+    surface = Color(0xFFFBFAF6),
+    onSurface = Color(0xFF17191B),
+    surfaceVariant = Color(0xFFE6E4DE),
+    onSurfaceVariant = Color(0xFF666A6D),
+    error = Color(0xFF985D5D),
     onError = Color.White,
-    outline = Color(0xFF64748B),
-    outlineVariant = Color(0x1F0F172A)
+    outline = Color(0xFF77797B),
+    outlineVariant = Color(0x241E2226)
 )
 
 private val Editorial = FontFamily.SansSerif

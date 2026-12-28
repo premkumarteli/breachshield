@@ -1,23 +1,25 @@
 package com.osint.breachshield.gateway.ui.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -40,21 +41,22 @@ import androidx.compose.ui.unit.sp
 import com.osint.breachshield.gateway.ui.navigation.NavRoutes
 import com.osint.breachshield.gateway.ui.theme.AppIcon
 import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.LocalDarkTheme
 import com.osint.breachshield.gateway.ui.theme.liquidGlass
 
 private data class BottomNavItem(val route: String, val label: String, val icon: AppIconType)
 
 private val Destinations = listOf(
-    BottomNavItem(NavRoutes.HOME, "Overview", AppIconType.Home),
+    BottomNavItem(NavRoutes.HOME, "Home", AppIconType.Home),
     BottomNavItem(NavRoutes.USERS, "Sessions", AppIconType.Users),
     BottomNavItem(NavRoutes.GATEWAYS, "Relays", AppIconType.Gateways),
-    BottomNavItem(NavRoutes.MORE, "Hub", AppIconType.More)
+    BottomNavItem(NavRoutes.MORE, "More", AppIconType.More)
 )
 
 /**
- * Live Haze-blurred floating tactical navigation dock.
- * Blurs live scrolling content and the revolving globe underneath, with spring-animated
- * active pill selection and subtle haptic feedback.
+ * V10 Detached Adaptive Glass Navigation Dock:
+ * Compact centered floating pill using live Haze backdrop blur, stacked monochrome line icons,
+ * and a smoothly sliding translucent lens indicator.
  */
 @Composable
 fun FloatingBottomBar(
@@ -62,99 +64,103 @@ fun FloatingBottomBar(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val dark = LocalDarkTheme.current
     val scheme = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
+    val activeIndex = Destinations.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 28.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
+                .widthIn(max = 312.dp)
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(60.dp)
                 .liquidGlass(
-                    shape = RoundedCornerShape(32.dp),
+                    shape = RoundedCornerShape(30.dp),
                     elevation = 10.dp,
                     hasSheen = false,
                     useLiveBlur = true,
-                    blurRadius = 24.dp
+                    blurRadius = 30.dp
                 )
-                .padding(5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(5.dp)
         ) {
-            Destinations.forEach { item ->
-                val selected = currentRoute == item.route
-                val scale by animateFloatAsState(
-                    targetValue = if (selected) 1.06f else 0.96f,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-                    label = "dockIconScale"
-                )
+            val slotWidth = maxWidth / Destinations.size
+            val indicatorOffset by animateDpAsState(
+                targetValue = slotWidth * activeIndex,
+                animationSpec = tween(
+                    durationMillis = 380,
+                    easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+                ),
+                label = "v10DockIndicatorOffset"
+            )
 
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(27.dp))
-                        .background(if (selected) scheme.primary.copy(alpha = 0.14f) else Color.Transparent)
-                        .then(
-                            if (selected) {
-                                Modifier.border(
-                                    1.dp,
-                                    scheme.primary.copy(alpha = 0.35f),
-                                    RoundedCornerShape(27.dp)
-                                )
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .selectable(
-                            selected = selected,
-                            role = Role.Tab,
-                            onClick = {
-                                if (!selected) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onNavigate(item.route)
+            // Sliding translucent lens behind active tab
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(slotWidth)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(
+                        if (dark) Color(0x21E1E6EC) else Color(0xA8FFFFFF)
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = if (dark) Color(0x38EEF1F4) else Color(0xEBFFFFFF),
+                        shape = RoundedCornerShape(22.dp)
+                    )
+            )
+
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Destinations.forEach { item ->
+                    val selected = currentRoute == item.route
+                    val tint = if (selected) {
+                        scheme.onSurface
+                    } else {
+                        scheme.onSurfaceVariant.copy(alpha = 0.78f)
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(22.dp))
+                            .selectable(
+                                selected = selected,
+                                role = Role.Tab,
+                                onClick = {
+                                    if (!selected) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onNavigate(item.route)
+                                    }
                                 }
-                            }
-                        )
-                        .semantics { contentDescription = item.label },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
+                            )
+                            .semantics { contentDescription = item.label },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
                         AppIcon(
                             icon = item.icon,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .graphicsLayer {
-                                    scaleX = scale
-                                    scaleY = scale
-                                },
-                            tint = if (selected) scheme.primary else scheme.onSurfaceVariant
+                            modifier = Modifier.size(19.dp),
+                            tint = tint
                         )
-                        AnimatedContent(
-                            targetState = selected,
-                            transitionSpec = { fadeIn() togetherWith fadeOut() },
-                            label = "dockLabel"
-                        ) { isSelected ->
-                            if (isSelected) {
-                                Text(
-                                    text = item.label,
-                                    modifier = Modifier.padding(start = 6.dp),
-                                    color = scheme.onSurface,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
-                                )
-                            }
-                        }
+                        Text(
+                            text = item.label,
+                            modifier = Modifier.padding(top = 3.dp),
+                            color = tint,
+                            fontSize = 9.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1
+                        )
                     }
                 }
             }

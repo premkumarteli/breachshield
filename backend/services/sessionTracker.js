@@ -7,6 +7,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const { getRuntimeSettings } = require('./runtimeSettings');
+
 const DATA_DIR = path.resolve(__dirname, '..', '..', 'data');
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
 const BLACKLIST_FILE = path.join(DATA_DIR, 'blacklist.json');
@@ -14,6 +16,7 @@ const BLACKLIST_FILE = path.join(DATA_DIR, 'blacklist.json');
 // In-memory active cache
 let activeSessions = new Map();
 let sessionHistory = [];
+let revokedSessionIds = new Set();
 let blacklist = new Set();
 
 // Initialize persistence
@@ -26,6 +29,9 @@ function loadPersistedData() {
       }
       if (Array.isArray(data.history)) {
         sessionHistory = data.history;
+      }
+      if (Array.isArray(data.revoked)) {
+        revokedSessionIds = new Set(data.revoked);
       }
     }
     if (fs.existsSync(BLACKLIST_FILE)) {
@@ -68,7 +74,8 @@ async function flushPersistedData() {
         const copy = { ...s };
         delete copy.ip;
         return copy;
-      })
+      }),
+      revoked: Array.from(revokedSessionIds).slice(-1000)
     };
     await Promise.all([
       fs.promises.writeFile(SESSIONS_FILE, JSON.stringify(data, null, 2), 'utf8'),
@@ -141,9 +148,9 @@ function registerOrTouchSession(userTarget, ip, userAgent, currentPage = '/') {
   const { device, browser, os } = parseClientInfo(userAgent);
   const now = Date.now();
 
-  // Look for existing active session for this target
+  // Look for existing active non-revoked session for this target
   for (const session of activeSessions.values()) {
-    if (session.userTarget.toLowerCase() === target.toLowerCase()) {
+    if (session.userTarget.toLowerCase() === target.toLowerCase() && !revokedSessionIds.has(session.sessionId)) {
       session.lastActivity = now;
       session.currentPage = currentPage;
       session.ip = rawIp;
@@ -178,9 +185,13 @@ function registerOrTouchSession(userTarget, ip, userAgent, currentPage = '/') {
  * Handle heartbeat from client
  */
 function touchHeartbeat(sessionId, currentPage) {
-  if (!sessionId) return false;
+  if (!sessionId || revokedSessionIds.has(sessionId)) return false;
   const session = activeSessions.get(sessionId);
   if (session) {
+    if (isBlacklisted(session.userTarget)) {
+      terminateSession(sessionId);
+      return false;
+    }
     session.lastActivity = Date.now();
     if (currentPage) session.currentPage = currentPage;
     session.state = 'ONLINE';
@@ -197,6 +208,7 @@ function terminateSession(sessionId) {
   if (!sessionId) return false;
   const session = activeSessions.get(sessionId);
   if (session) {
+    revokedSessionIds.add(sessionId);
     sessionHistory.unshift({
       sessionId: session.sessionId,
       userTarget: session.userTarget,
@@ -214,6 +226,26 @@ function terminateSession(sessionId) {
     return true;
   }
   return false;
+}
+
+function terminateSessionsByTarget(target) {
+  if (!target) return 0;
+  const clean = String(target).toLowerCase().trim();
+  const matching = [];
+  for (const session of activeSessions.values()) {
+    if (String(session.userTarget || '').toLowerCase().trim() === clean) {
+      matching.push(session.sessionId);
+    }
+  }
+  let count = 0;
+  for (const sid of matching) {
+    if (terminateSession(sid)) count += 1;
+  }
+  return count;
+}
+
+function isSessionRevoked(sessionId) {
+  return Boolean(sessionId && revokedSessionIds.has(sessionId));
 }
 
 /**
@@ -246,6 +278,7 @@ function isBlacklisted(target) {
  */
 function getActiveSessions() {
   const now = Date.now();
+  const timeoutMs = Math.max(60 * 1000, Number(getRuntimeSettings().sessionTimeoutMin || 15) * 60 * 1000);
   const activeList = [];
   const expiredIds = [];
 
@@ -254,7 +287,7 @@ function getActiveSessions() {
     if (diff < 120 * 1000) {
       session.state = 'ONLINE';
       activeList.push(session);
-    } else if (diff <= 900 * 1000) {
+    } else if (diff <= timeoutMs) {
       session.state = 'IDLE';
       activeList.push(session);
     } else {
@@ -297,6 +330,8 @@ module.exports = {
   registerOrTouchSession,
   touchHeartbeat,
   terminateSession,
+  terminateSessionsByTarget,
+  isSessionRevoked,
   blacklistTarget,
   unblacklistTarget,
   isBlacklisted,

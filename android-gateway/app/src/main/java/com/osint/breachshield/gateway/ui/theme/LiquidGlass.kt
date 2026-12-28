@@ -35,8 +35,8 @@ val LocalHazeState = compositionLocalOf<HazeState?> { null }
 val LiquidGlassSpecularBorder = Brush.verticalGradient(
     colors = listOf(
         Color.White.copy(alpha = 0.24f),
-        Color.White.copy(alpha = 0.08f),
-        Color(0xFF22D3EE).copy(alpha = 0.14f)
+        Color.White.copy(alpha = 0.06f),
+        Color(0xFFDCE0E4).copy(alpha = 0.14f)
     )
 )
 
@@ -59,14 +59,14 @@ fun Modifier.hazeBackdropSource(): Modifier = composed {
  * - Preserves crisp 1px specular border hairlines and theme-adaptive contrast.
  */
 fun Modifier.liquidGlass(
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(23.dp),
     fillColor: Color = Color.Unspecified,
     borderBrush: Brush? = null,
     borderWidth: Dp = 1.dp,
-    elevation: Dp = 4.dp,
-    hasSheen: Boolean = true,
+    elevation: Dp = 0.dp,
+    hasSheen: Boolean = false,
     useLiveBlur: Boolean = false,
-    blurRadius: Dp = 22.dp
+    blurRadius: Dp = 26.dp
 ): Modifier = composed {
     val darkTheme = LocalDarkTheme.current
     val semantic = LocalSemanticColors.current
@@ -79,9 +79,8 @@ fun Modifier.liquidGlass(
     }
     val resolvedBorder = borderBrush ?: Brush.verticalGradient(
         colors = listOf(
-            semantic.glassBorderTop,
-            semantic.glassBorderBottom,
-            semantic.glassBorderTop.copy(alpha = semantic.glassBorderTop.alpha * 0.35f)
+            if (useLiveBlur) semantic.glassBorderTop else semantic.hairline,
+            if (useLiveBlur) semantic.glassBorderBottom else semantic.hairline
         )
     )
 
@@ -91,28 +90,27 @@ fun Modifier.liquidGlass(
                 backgroundColor = resolvedFill,
                 tint = HazeTint(semantic.glassBlurTint),
                 blurRadius = blurRadius,
-                noiseFactor = if (darkTheme) 0.035f else 0.015f,
-                fallbackTint = HazeTint(resolvedFill.copy(alpha = 0.92f))
+                noiseFactor = if (darkTheme) 0.025f else 0.01f,
+                fallbackTint = HazeTint(resolvedFill.copy(alpha = 0.90f))
             )
         }
         Modifier.hazeEffect(state = hazeState, style = style)
     } else {
-        Modifier.background(
-            Brush.verticalGradient(
-                colors = listOf(
-                    resolvedFill.copy(alpha = (resolvedFill.alpha + 0.05f).coerceAtMost(0.98f)),
-                    resolvedFill
-                )
-            )
-        )
+        Modifier.background(resolvedFill)
     }
 
     this
-        .graphicsLayer {
-            shadowElevation = elevation.toPx()
-            this.shape = shape
-            clip = false
-        }
+        .then(
+            if (elevation > 0.dp) {
+                Modifier.graphicsLayer {
+                    shadowElevation = elevation.toPx()
+                    this.shape = shape
+                    clip = false
+                }
+            } else {
+                Modifier
+            }
+        )
         .clip(shape)
         .then(blurModifier)
         .then(
@@ -120,10 +118,10 @@ fun Modifier.liquidGlass(
                 Modifier.background(
                     Brush.radialGradient(
                         colors = listOf(
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = if (darkTheme) 0.045f else 0.025f),
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = if (darkTheme) 0.03f else 0.02f),
                             Color.Transparent
                         ),
-                        radius = 520f
+                        radius = 480f
                     )
                 )
             } else {

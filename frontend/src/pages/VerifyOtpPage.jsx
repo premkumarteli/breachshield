@@ -72,6 +72,9 @@ export default function VerifyOtpPage() {
         if (res.data.token) {
           sessionStorage.setItem('osint_token', res.data.token);
         }
+        if (res.data.sessionId) {
+          sessionStorage.setItem('osint_session_id', res.data.sessionId);
+        }
         sessionStorage.setItem('osint_verified_email', targetEmail);
         navigate('/scanning', { replace: true });
       } else {

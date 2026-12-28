@@ -146,28 +146,19 @@ fun IntroSplashScreen(
                         )
                     }
 
-                    Box(
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_breachshield_logo),
+                        contentDescription = "BreachShield emblem",
                         modifier = Modifier
-                            .size(74.dp)
+                            .size(76.dp)
                             .graphicsLayer {
-                                val s = 0.78f + 0.22f * progress.value
+                                val s = 0.84f + 0.16f * progress.value
                                 scaleX = s
                                 scaleY = s
-                                alpha = progress.value.coerceIn(0.2f, 1f)
-                            }
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_breachshield_logo),
-                            contentDescription = "BreachShield emblem",
-                            modifier = Modifier.fillMaxSize(),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
-                        )
-                    }
+                                alpha = progress.value.coerceIn(0.25f, 1f)
+                            },
+                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
+                    )
                 }
 
                 Column(
@@ -227,12 +218,12 @@ private data class OnboardingSlide(
 
 private val Slides = listOf(
     OnboardingSlide(
-        tag = "01 / BREACH INTELLIGENCE",
-        title = "Verify Exposure Without Guesswork",
-        description = "Check email addresses and phone numbers against queried breach repositories with OTP ownership verification.",
-        icon = AppIconType.ShieldCheck,
+        tag = "01 / SESSION GOVERNANCE",
+        title = "Monitor & Enforce Live Sessions",
+        description = "Inspect active verification sessions, terminate anomalous connections immediately, and enforce target blacklists across the platform.",
+        icon = AppIconType.Users,
         accentIsEmerald = false,
-        highlights = listOf("Hash-prefix privacy lookup", "OTP ownership gate", "Source-backed findings")
+        highlights = listOf("Live session termination", "Immediate target blacklisting", "Runtime maintenance toggle")
     ),
     OnboardingSlide(
         tag = "02 / HARDWARE SIM RELAY",
@@ -240,12 +231,12 @@ private val Slides = listOf(
         description = "Turn registered Android devices into low-latency SMS verification nodes with live WebSocket telemetry.",
         icon = AppIconType.SimCard,
         accentIsEmerald = true,
-        highlights = listOf("Persistent foreground daemon", "Live delivery audit stream", "Admin remote diagnostics")
+        highlights = listOf("Persistent foreground daemon", "Live delivery audit stream", "Remote PING & queue sync")
     ),
     OnboardingSlide(
         tag = "03 / ZERO FABRICATION",
         title = "Transparent Posture & Hardening",
-        description = "Unavailable telemetry appears honestly as a dash, failed lookups never claim false safety, and release builds enforce HTTPS.",
+        description = "Unavailable telemetry appears honestly as a dash, biometric locks protect saved admin sessions, and QR pairing connects on Wi-Fi in seconds.",
         icon = AppIconType.ShieldLock,
         accentIsEmerald = false,
         highlights = listOf("Honest inconclusive errors", "SEND_SMS permission gating", "Obsidian & Pearl themes")

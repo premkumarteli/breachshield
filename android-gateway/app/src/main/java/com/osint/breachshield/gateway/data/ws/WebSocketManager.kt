@@ -1,8 +1,11 @@
 package com.osint.breachshield.gateway.data.ws
 
+import android.content.Context
 import android.util.Log
 import com.google.gson.Gson
 import com.osint.breachshield.gateway.data.prefs.PreferenceManager
+import com.osint.breachshield.gateway.util.DeviceUtils
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,7 +26,8 @@ import kotlin.random.Random
 class WebSocketManager @Inject constructor(
     private val client: OkHttpClient,
     private val preferenceManager: PreferenceManager,
-    private val gson: Gson
+    private val gson: Gson,
+    @ApplicationContext private val context: Context
 ) {
     private var webSocket: WebSocket? = null
     private val _connectionStatus = MutableStateFlow(ConnectionStatus.DISCONNECTED)
@@ -37,6 +41,7 @@ class WebSocketManager @Inject constructor(
     private val processedRequestIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     var onSmsCommandReceived: ((SmsCommand) -> Unit)? = null
+    var onAdminCommandReceived: ((String) -> Unit)? = null
 
     fun connect() {
         val serverUrl = preferenceManager.getServerUrl() ?: return
@@ -114,7 +119,15 @@ class WebSocketManager @Inject constructor(
                     }
 
                     val command = gson.fromJson(trimmedText, SmsCommand::class.java)
-                    if (command != null && (command.action == "send_sms" || command.type == "SEND_SMS")) {
+                    if (command?.type == "ADMIN_COMMAND") {
+                        val actionName = (command.action ?: "PING").uppercase()
+                        Log.i(TAG, "Executed server admin command: $actionName")
+                        sendImmediateHeartbeat()
+                        if (actionName == "FLUSH_QUEUE" || actionName == "SYNC_STATUS") {
+                            fetchPendingJobs()
+                        }
+                        onAdminCommandReceived?.invoke(actionName)
+                    } else if (command != null && (command.action == "send_sms" || command.type == "SEND_SMS")) {
                         // Validate required fields
                         val reqId = command.requestId
                         if (reqId != null && command.message != null) {
@@ -243,14 +256,23 @@ class WebSocketManager @Inject constructor(
         }
     }
 
+    private fun sendImmediateHeartbeat() {
+        val deviceId = preferenceManager.getDeviceId()
+        val hb = mutableMapOf<String, Any>(
+            "type" to "HEARTBEAT",
+            "deviceId" to deviceId,
+            "signalStrength" to DeviceUtils.getNetworkSummary(context)
+        )
+        DeviceUtils.getBatteryPercentage(context)?.let { hb["battery"] = it }
+        webSocket?.send(gson.toJson(hb))
+    }
+
     private fun startHeartbeat() {
         heartbeatJob?.cancel()
         heartbeatJob = scope.launch {
             while (true) {
                 delay(15000)
-                val deviceId = preferenceManager.getDeviceId()
-                val hb = mapOf("type" to "HEARTBEAT", "deviceId" to deviceId)
-                webSocket?.send(gson.toJson(hb))
+                sendImmediateHeartbeat()
             }
         }
     }

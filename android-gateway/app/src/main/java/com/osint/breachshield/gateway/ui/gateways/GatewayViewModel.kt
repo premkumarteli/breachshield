@@ -138,6 +138,7 @@ class GatewayViewModel @Inject constructor(
                     _recentSmsLogs.value = smsRes.recentLogs
                 }
             } catch (e: Exception) {
+                _actionMessage.value = "Telemetry error: ${NetworkErrorParser.parse(e)}"
             } finally {
                 _isLoading.value = false
             }

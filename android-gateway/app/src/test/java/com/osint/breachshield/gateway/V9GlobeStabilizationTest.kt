@@ -22,7 +22,6 @@ class V9GlobeStabilizationTest {
         val routes = listOf(
             NavRoutes.INTRO,
             NavRoutes.ONBOARDING,
-            NavRoutes.LANDING,
             NavRoutes.AUTH,
             NavRoutes.HOME,
             NavRoutes.USERS,

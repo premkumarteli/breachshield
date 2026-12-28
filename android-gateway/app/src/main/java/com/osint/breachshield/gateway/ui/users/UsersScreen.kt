@@ -142,22 +142,30 @@ fun UsersScreen(
                 ) {
                     Column {
                         Text(
-                            text = "CITIZEN SESSIONS",
+                            text = "IDENTITY / SESSIONS",
                             color = MaterialTheme.colorScheme.outline,
-                            fontSize = 11.sp,
+                            fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
-                            letterSpacing = 1.2.sp
+                            letterSpacing = 1.6.sp
                         )
                         Text(
-                            text = "Website Users",
+                            text = "Sessions",
                             color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.8).sp
                         )
                     }
 
-                    if (currentTab == UserTab.ACTIVE) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        IconButton(onClick = viewModel::fetchUsers) {
+                            AppIcon(AppIconType.Refresh, Modifier.size(18.dp), MaterialTheme.colorScheme.onSurface)
+                        }
+                        if (currentTab == UserTab.ACTIVE) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
@@ -172,6 +180,7 @@ fun UsersScreen(
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace
                             )
+                        }
                         }
                     }
                 }

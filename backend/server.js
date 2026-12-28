@@ -71,7 +71,7 @@ const reportRouter = require('./api/report');
 const gatewayRouter = require('./gateway/routes/gatewayRoutes');
 const adminRouter = require('./api/admin');
 const aiRouter = require('./api/ai');
-const { touchHeartbeat } = require('./services/sessionTracker');
+const { touchHeartbeat, isSessionRevoked } = require('./services/sessionTracker');
 
 // Heartbeat rate limiter: max 1 heartbeat per session per 5 seconds
 const heartbeatLimiter = new Map();
@@ -110,8 +110,11 @@ app.post('/api/session/heartbeat', heartbeatRateLimit, (req, res) => {
   if (!sessionId || !SESSION_ID_PATTERN.test(sessionId)) {
     return res.status(400).json({ error: 'Invalid sessionId format' });
   }
+  if (isSessionRevoked(sessionId)) {
+    return res.json({ success: true, active: false, terminated: true, reason: 'SESSION_TERMINATED' });
+  }
   const updated = touchHeartbeat(sessionId, currentPage);
-  res.json({ success: true, active: Boolean(updated) });
+  res.json({ success: true, active: Boolean(updated), terminated: false });
 });
 
 // Health and Diagnostics Endpoints
