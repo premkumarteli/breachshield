@@ -2,6 +2,7 @@ package com.osint.breachshield.gateway.ui.theme
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -45,7 +45,7 @@ val LiquidGlassSpecularBorder = Brush.verticalGradient(
 )
 
 /**
- * Marks a backdrop canvas (spatial relief) as the live blur source for content GlassCards.
+ * Marks a backdrop canvas (spatial relief / wireframe globe) as the live blur source for content GlassCards.
  */
 fun Modifier.hazeBackdropSource(): Modifier = composed {
     val backdropHaze = LocalBackdropHazeState.current ?: LocalHazeState.current
@@ -72,10 +72,10 @@ fun Modifier.chromeHazeSource(): Modifier = composed {
  * True Dual-Layer Liquid Glass material using Haze:
  * - Content cards sample LocalBackdropHazeState so they blur the monochrome spatial backdrop behind them.
  * - Floating dock/FAB/controls sample LocalHazeState (chrome) so they blur scrolling cards & charts beneath them.
- * - Zero shadowElevation so hardware drop shadows never bleed through translucent glass.
+ * - Selective blur: call sites for dense lists or inner rows use subtleFill instead of double-blurring.
  */
 fun Modifier.liquidGlass(
-    shape: Shape = RoundedCornerShape(23.dp),
+    shape: Shape = RoundedCornerShape(BreachRadii.lg),
     fillColor: Color = Color.Unspecified,
     borderBrush: Brush? = null,
     borderWidth: Dp = 1.dp,
@@ -111,7 +111,7 @@ fun Modifier.liquidGlass(
                 backgroundColor = resolvedFill,
                 tint = HazeTint(semantic.glassBlurTint),
                 blurRadius = blurRadius,
-                noiseFactor = if (darkTheme) 0.03f else 0.015f,
+                noiseFactor = if (darkTheme) 0.025f else 0.015f,
                 fallbackTint = HazeTint(resolvedFill.copy(alpha = (resolvedFill.alpha + 0.30f).coerceAtMost(0.92f)))
             )
         }
@@ -128,9 +128,9 @@ fun Modifier.liquidGlass(
                 Modifier.background(
                     Brush.linearGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = if (darkTheme) 0.08f else 0.34f),
+                            Color.White.copy(alpha = if (darkTheme) 0.08f else 0.32f),
                             Color.Transparent,
-                            Color.White.copy(alpha = if (darkTheme) 0.025f else 0.12f)
+                            Color.White.copy(alpha = if (darkTheme) 0.02f else 0.12f)
                         )
                     )
                 )
@@ -142,22 +142,27 @@ fun Modifier.liquidGlass(
 }
 
 /**
- * Tactile spring press with subtle haptic confirmation and preserved Compose click semantics.
+ * Tactile spring press with subtle haptic confirmation and reduced-motion compliance.
  */
 fun Modifier.tactilePress(
     enabled: Boolean = true,
     hapticFeedback: Boolean = true,
     onClick: () -> Unit
 ): Modifier = composed {
+    val reducedMotion = LocalReducedMotion.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.97f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
+        targetValue = if (isPressed && !reducedMotion) 0.97f else 1f,
+        animationSpec = if (reducedMotion) {
+            snap()
+        } else {
+            spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium
+            )
+        },
         label = "tactilePressScale"
     )
 

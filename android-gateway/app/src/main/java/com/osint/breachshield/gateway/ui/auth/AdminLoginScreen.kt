@@ -45,6 +45,10 @@ import com.osint.breachshield.gateway.ui.components.OtpCodeInput
 import com.osint.breachshield.gateway.ui.components.ServerConnectDialog
 import com.osint.breachshield.gateway.ui.theme.AppIcon
 import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.BreachMotion
+import com.osint.breachshield.gateway.ui.theme.BreachRadii
+import com.osint.breachshield.gateway.ui.theme.BreachSpacing
+import com.osint.breachshield.gateway.ui.theme.LocalReducedMotion
 import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
 
 @Composable
@@ -128,27 +132,34 @@ fun AdminLoginScreen(
         }
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "logoGlow")
-    val logoScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "logoScale"
-    )
+    val reducedMotion = LocalReducedMotion.current
+    val logoScale: Float = if (reducedMotion) {
+        1f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "logoGlow")
+        val s by infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1.035f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2400, easing = BreachMotion.StandardEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "logoScale"
+        )
+        s
+    }
 
-    AmbientCyberCanvas {
+    AmbientCyberCanvas(showRidgeRelief = true) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp),
-            contentPadding = PaddingValues(top = 28.dp, bottom = 48.dp),
+                .imePadding()
+                .padding(horizontal = BreachSpacing.lg),
+            contentPadding = PaddingValues(top = BreachSpacing.lg, bottom = BreachSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(BreachSpacing.md)
         ) {
             item {
                 Column(

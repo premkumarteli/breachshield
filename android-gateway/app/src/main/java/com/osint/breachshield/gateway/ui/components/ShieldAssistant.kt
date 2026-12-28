@@ -30,6 +30,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.osint.breachshield.gateway.data.api.ShieldSuggestedAction
 import com.osint.breachshield.gateway.ui.theme.AppIcon
 import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.BreachRadii
+import com.osint.breachshield.gateway.ui.theme.BreachSpacing
 import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
 import com.osint.breachshield.gateway.ui.theme.liquidGlass
 import com.osint.breachshield.gateway.ui.theme.tactilePress
@@ -74,10 +76,9 @@ fun ShieldAssistant(
 
     Box(
         modifier = modifier
-            .size(48.dp)
+            .size(BreachSpacing.minTouchTarget)
             .liquidGlass(
-                shape = RoundedCornerShape(18.dp),
-                elevation = 8.dp,
+                shape = RoundedCornerShape(BreachRadii.md),
                 hasSheen = true,
                 useLiveBlur = true,
                 useChromeBlur = true,
@@ -102,39 +103,42 @@ fun ShieldAssistant(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(25.dp))
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(25.dp))
+                    .imePadding()
+                    .padding(horizontal = BreachSpacing.md)
+                    .liquidGlass(
+                        shape = RoundedCornerShape(BreachRadii.lg),
+                        fillColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                        hasSheen = true,
+                        useLiveBlur = false
+                    )
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     // Header
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = BreachSpacing.md, vertical = BreachSpacing.sm),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(11.dp))
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(BreachRadii.sm))
                                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                             contentAlignment = Alignment.Center
                         ) {
                             AppIcon(AppIconType.ShieldCheck, Modifier.size(18.dp), semantic.success)
                         }
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(BreachSpacing.sm))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(BreachSpacing.xs)
                             ) {
                                 Text(
                                     "Shield Copilot",
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Row(
                                     modifier = Modifier
@@ -153,7 +157,7 @@ fun ShieldAssistant(
                                     Text(
                                         text = engineLabel.take(18),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 8.sp,
+                                        fontSize = 10.sp,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -161,12 +165,17 @@ fun ShieldAssistant(
                             }
                             Text(
                                 "Live SOC telemetry & operator actions",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 10.sp
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         IconButton(onClick = { open = false }) {
-                            AppIcon(AppIconType.Close, Modifier.size(16.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+                            AppIcon(
+                                icon = AppIconType.Close,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                contentDescription = "Close Shield Copilot"
+                            )
                         }
                     }
 
@@ -187,8 +196,8 @@ fun ShieldAssistant(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 200.dp, max = 300.dp)
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(horizontal = BreachSpacing.md, vertical = BreachSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(BreachSpacing.sm)
                     ) {
                         items(messages) { msg ->
                             Column(
@@ -198,29 +207,28 @@ fun ShieldAssistant(
                                 Box(
                                     modifier = Modifier
                                         .widthIn(max = 280.dp)
-                                        .clip(RoundedCornerShape(15.dp))
+                                        .clip(RoundedCornerShape(BreachRadii.md))
                                         .background(
                                             if (msg.isUser) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
                                         )
-                                        .border(1.dp, semantic.hairline, RoundedCornerShape(15.dp))
-                                        .padding(horizontal = 12.dp, vertical = 9.dp)
+                                        .border(1.dp, semantic.hairline, RoundedCornerShape(BreachRadii.md))
+                                        .padding(horizontal = BreachSpacing.sm, vertical = BreachSpacing.xs)
                                 ) {
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         if (!msg.isUser && !msg.modelBadge.isNullOrBlank()) {
                                             Text(
                                                 text = msg.modelBadge,
                                                 color = MaterialTheme.colorScheme.outline,
-                                                fontSize = 8.sp,
+                                                fontSize = 10.sp,
                                                 fontFamily = FontFamily.Monospace,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         }
                                         Text(
                                             text = msg.text,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontSize = 12.sp,
-                                            lineHeight = 17.sp
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                 }
@@ -228,7 +236,7 @@ fun ShieldAssistant(
                                 if (!msg.isUser && msg.actions.isNotEmpty()) {
                                     Spacer(Modifier.height(6.dp))
                                     LazyRow(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(BreachSpacing.xs)
                                     ) {
                                         items(msg.actions) { action ->
                                             CopilotActionChip(
@@ -246,40 +254,40 @@ fun ShieldAssistant(
                     }
 
                     LazyRow(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.padding(horizontal = BreachSpacing.md, vertical = BreachSpacing.xxs),
+                        horizontalArrangement = Arrangement.spacedBy(BreachSpacing.xs)
                     ) {
                         items(QuickPrompts) { prompt ->
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .border(1.dp, semantic.hairline, RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(BreachRadii.sm))
+                                    .border(1.dp, semantic.hairline, RoundedCornerShape(BreachRadii.sm))
                                     .clickable(enabled = !isThinking) { submitQuery(prompt) }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .padding(horizontal = BreachSpacing.sm, vertical = BreachSpacing.xs)
                             ) {
-                                Text(prompt, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                                Text(prompt, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                             }
                         }
                     }
 
-                    HorizontalDivider(color = semantic.hairline, modifier = Modifier.padding(top = 8.dp))
+                    HorizontalDivider(color = semantic.hairline, modifier = Modifier.padding(top = BreachSpacing.xs))
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(10.dp),
+                            .padding(BreachSpacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(BreachSpacing.xs)
                     ) {
                         OutlinedTextField(
                             value = draft,
                             onValueChange = { draft = it },
-                            placeholder = { Text("Ask Shield telemetry…", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline) },
+                            placeholder = { Text("Ask Shield telemetry…", fontSize = 12.sp, color = MaterialTheme.colorScheme.outline) },
                             singleLine = true,
                             enabled = !isThinking,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                             keyboardActions = KeyboardActions(onSend = { submitQuery(draft) }),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(BreachRadii.sm),
                             modifier = Modifier.weight(1f)
                         )
                         Button(
@@ -289,10 +297,11 @@ fun ShieldAssistant(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                            shape = RoundedCornerShape(BreachRadii.sm),
+                            modifier = Modifier.height(50.dp),
+                            contentPadding = PaddingValues(horizontal = BreachSpacing.md)
                         ) {
-                            Text("↑", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text("↑", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         }
                     }
                 }
@@ -316,13 +325,13 @@ private fun CopilotActionChip(
 
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(BreachRadii.sm))
             .background(accent.copy(alpha = 0.12f))
-            .border(1.dp, accent.copy(alpha = 0.42f), RoundedCornerShape(10.dp))
+            .border(1.dp, accent.copy(alpha = 0.42f), RoundedCornerShape(BreachRadii.sm))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = BreachSpacing.sm, vertical = BreachSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
             modifier = Modifier
@@ -333,7 +342,7 @@ private fun CopilotActionChip(
         Text(
             text = action.label,
             color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold
         )
     }

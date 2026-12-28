@@ -24,9 +24,14 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.osint.breachshield.gateway.ui.components.AmbientCyberCanvas
 import com.osint.breachshield.gateway.ui.components.GlassCard
+import com.osint.breachshield.gateway.ui.components.GlassIconAction
+import com.osint.breachshield.gateway.ui.components.PanelState
+import com.osint.breachshield.gateway.ui.components.StatePanel
 import com.osint.breachshield.gateway.ui.components.StatusBadge
 import com.osint.breachshield.gateway.ui.theme.AppIcon
 import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.BreachRadii
+import com.osint.breachshield.gateway.ui.theme.BreachSpacing
 import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
 import com.osint.breachshield.gateway.ui.theme.tactilePress
 
@@ -62,21 +67,19 @@ fun GatewaysScreen(
             title = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(BreachSpacing.xs)
                 ) {
                     AppIcon(AppIconType.SimCard, Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
                     Text(
-                        "DISPATCH TEST SMS",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
+                        "Dispatch Test SMS",
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Target Phone Number", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(BreachSpacing.sm)) {
+                    Text("Target Phone Number", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(
                         value = testPhoneInput,
                         onValueChange = { testPhoneInput = it },
@@ -87,12 +90,12 @@ fun GatewaysScreen(
                             focusedTextColor = MaterialTheme.colorScheme.onSurface,
                             unfocusedTextColor = MaterialTheme.colorScheme.onSurface
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(BreachRadii.sm),
                         placeholder = { Text("+91 98765 43210", color = MaterialTheme.colorScheme.outline) },
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Text("SMS Body Content", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text("SMS Body Content", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(
                         value = testMessageInput,
                         onValueChange = { testMessageInput = it },
@@ -102,7 +105,7 @@ fun GatewaysScreen(
                             focusedTextColor = MaterialTheme.colorScheme.onSurface,
                             unfocusedTextColor = MaterialTheme.colorScheme.onSurface
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(BreachRadii.sm),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -110,24 +113,29 @@ fun GatewaysScreen(
             confirmButton = {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
+                        .height(BreachSpacing.minTouchTarget - 4.dp)
+                        .clip(RoundedCornerShape(BreachRadii.sm))
                         .background(MaterialTheme.colorScheme.primary)
                         .tactilePress {
                             viewModel.sendTestSms(testPhoneInput, testMessageInput)
                             showTestSmsDialog = false
                         }
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = BreachSpacing.md),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("Dispatch SMS", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Dispatch SMS", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showTestSmsDialog = false }) {
+                TextButton(
+                    onClick = { showTestSmsDialog = false },
+                    modifier = Modifier.height(BreachSpacing.minTouchTarget)
+                ) {
                     Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(24.dp)
+            shape = RoundedCornerShape(BreachRadii.lg)
         )
     }
 
@@ -140,43 +148,49 @@ fun GatewaysScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                    .padding(horizontal = BreachSpacing.md, vertical = BreachSpacing.sm),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "HARDWARE RELAYS",
-                        color = MaterialTheme.colorScheme.outline,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 1.6.sp
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
                     )
                     Text(
                         text = "GSM Gateways",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = (-0.8).sp
+                        style = MaterialTheme.typography.displayLarge,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                val onlineColor = if (totalOnline > 0) semantic.success else semantic.critical
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(onlineColor.copy(alpha = 0.14f))
-                        .border(1.dp, onlineColor.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BreachSpacing.xs)
                 ) {
-                    Text(
-                        text = "$totalOnline Online / $totalGateways Total",
-                        color = onlineColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
+                    GlassIconAction(
+                        icon = AppIconType.Refresh,
+                        contentDescription = "Refresh gateways",
+                        enabled = !isLoading,
+                        onClick = viewModel::refreshAll
                     )
+                    val onlineColor = if (totalOnline > 0) semantic.success else semantic.critical
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(BreachRadii.sm))
+                            .background(onlineColor.copy(alpha = 0.14f))
+                            .border(1.dp, onlineColor.copy(alpha = 0.35f), RoundedCornerShape(BreachRadii.sm))
+                            .padding(horizontal = BreachSpacing.sm, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "$totalOnline/$totalGateways Online",
+                            color = onlineColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
                 }
             }
 
@@ -191,283 +205,293 @@ fun GatewaysScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .navigationBarsPadding()
-                        .padding(horizontal = 20.dp),
-                    contentPadding = PaddingValues(top = 6.dp, bottom = 158.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .padding(horizontal = BreachSpacing.md),
+                    contentPadding = PaddingValues(top = BreachSpacing.xs, bottom = 148.dp),
+                    verticalArrangement = Arrangement.spacedBy(BreachSpacing.md)
                 ) {
 
-            item {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            modifier = Modifier.weight(1f).padding(end = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(semantic.success.copy(alpha = 0.14f))
-                                    .border(1.dp, semantic.success.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                AppIcon(AppIconType.SimCard, Modifier.size(18.dp), semantic.success)
-                            }
-                            Column {
-                                Text(
-                                    text = "This Device (Local SIM Relay)",
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp
-                                )
-                                Text(
-                                    text = if (isRegistered) "Active GSM Relay Service" else "Tap to link physical SIM to backend",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
-                        StatusBadge(status = if (isRegistered) "ONLINE" else "STANDBY")
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (!isRegistered) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.primary)
-                                    .tactilePress(enabled = !isRegistering) { viewModel.registerThisDeviceAsGateway() }
-                                    .padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("Activate Device", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .border(1.dp, semantic.success.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                                .tactilePress { showTestSmsDialog = true }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                AppIcon(AppIconType.SimCard, Modifier.size(14.dp), semantic.success)
-                                Text("Dispatch Test SMS", color = semantic.success, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
-                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                            .tactilePress { onNavigateToConsole() }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            AppIcon(AppIconType.Console, Modifier.size(14.dp), MaterialTheme.colorScheme.primary)
-                            Text(
-                                "Inspect Hardware Relay Console",
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp
-                            )
-                            AppIcon(AppIconType.ChevronRight, Modifier.size(13.dp), MaterialTheme.colorScheme.primary)
-                        }
-                    }
-
-                    if (actionMessage != null) {
-                        Text(
-                            text = actionMessage ?: "",
-                            color = semantic.success,
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
-                    }
-                }
-            }
-
-            if (gateways.isEmpty()) {
-                item {
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Text("No remote SMS gateway hardware devices registered.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                    }
-                }
-            } else {
-                items(gateways, key = { it.deviceId }) { gw ->
-                    val isOnline = gw.status == "ONLINE"
-                    with(sharedTransitionScope) {
-                        GlassCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .sharedBounds(
-                                    sharedContentState = rememberSharedContentState(key = "gw-card-${gw.deviceId}"),
-                                    animatedVisibilityScope = animatedVisibilityScope
-                                ),
-                            onClick = { onSelectGateway(gw.deviceId) }
-                        ) {
+                    item {
+                        GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                Row(
+                                    modifier = Modifier.weight(1f).padding(end = BreachSpacing.xs),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(BreachSpacing.sm)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(RoundedCornerShape(BreachRadii.sm))
+                                            .background(semantic.success.copy(alpha = 0.14f))
+                                            .border(1.dp, semantic.success.copy(alpha = 0.35f), RoundedCornerShape(BreachRadii.sm)),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(8.dp)
-                                                .clip(CircleShape)
-                                                .background(if (isOnline) semantic.success else semantic.critical)
+                                        AppIcon(AppIconType.SimCard, Modifier.size(18.dp), semantic.success)
+                                    }
+                                    Column {
+                                        Text(
+                                            text = "This Device (Local SIM Relay)",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            text = gw.gatewayId,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp,
-                                            modifier = Modifier.sharedElement(
-                                                sharedContentState = rememberSharedContentState(key = "gw-title-${gw.deviceId}"),
-                                                animatedVisibilityScope = animatedVisibilityScope
-                                            )
+                                            text = if (isRegistered) "Active GSM Relay Service" else "Tap below to link physical SIM to backend",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    Text(
-                                        text = "${gw.deviceName} (${gw.model})",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 12.sp,
-                                        modifier = Modifier.padding(top = 2.dp)
-                                    )
                                 }
-                                StatusBadge(status = gw.status)
+                                StatusBadge(status = if (isRegistered) "ONLINE" else "STANDBY")
                             }
 
-                            Spacer(modifier = Modifier.height(12.dp))
-                            HorizontalDivider(color = semantic.hairline)
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(BreachSpacing.sm))
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(BreachSpacing.sm)
                             ) {
-                                Column {
-                                    Text("Service Status", color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
-                                    Text(if (isOnline) "ONLINE" else "STOPPED", color = if (isOnline) semantic.success else semantic.critical, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                if (!isRegistered) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(BreachSpacing.minTouchTarget - 4.dp)
+                                            .clip(RoundedCornerShape(BreachRadii.sm))
+                                            .background(MaterialTheme.colorScheme.primary)
+                                            .tactilePress(enabled = !isRegistering) { viewModel.registerThisDeviceAsGateway() },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("Activate Device", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
                                 }
-                                Column {
-                                    Text("Heartbeat", color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
-                                    Text("${gw.lastSeenSecondsAgo}s ago", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
+
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(BreachSpacing.minTouchTarget - 4.dp)
+                                        .clip(RoundedCornerShape(BreachRadii.sm))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .border(1.dp, semantic.success.copy(alpha = 0.45f), RoundedCornerShape(BreachRadii.sm))
+                                        .tactilePress { showTestSmsDialog = true },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        AppIcon(AppIconType.SimCard, Modifier.size(15.dp), semantic.success)
+                                        Text("Dispatch Test SMS", color = semantic.success, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
                                 }
-                                Column {
-                                    Text("SMS Sent", color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
-                                    Text("${gw.smsSentCount}", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+
+                            Spacer(modifier = Modifier.height(BreachSpacing.xs))
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(BreachSpacing.minTouchTarget - 4.dp)
+                                    .clip(RoundedCornerShape(BreachRadii.sm))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f), RoundedCornerShape(BreachRadii.sm))
+                                    .tactilePress { onNavigateToConsole() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    AppIcon(AppIconType.Console, Modifier.size(15.dp), MaterialTheme.colorScheme.primary)
+                                    Text(
+                                        "Inspect Hardware Relay Console",
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp
+                                    )
+                                    AppIcon(AppIconType.ChevronRight, Modifier.size(14.dp), MaterialTheme.colorScheme.primary)
+                                }
+                            }
+
+                            if (actionMessage != null) {
+                                Text(
+                                    text = actionMessage ?: "",
+                                    color = semantic.success,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(top = BreachSpacing.xs)
+                                )
+                            }
+                        }
+                    }
+
+                    if (isLoading && gateways.isEmpty()) {
+                        item {
+                            StatePanel(
+                                state = PanelState.LOADING,
+                                title = "Loading gateway fleet",
+                                message = "Querying connected Android GSM relay nodes…"
+                            )
+                        }
+                    } else if (gateways.isEmpty()) {
+                        item {
+                            StatePanel(
+                                state = PanelState.EMPTY,
+                                title = "No remote gateways registered",
+                                message = "Pair additional Android devices via QR code in Home or Settings to distribute OTP delivery.",
+                                icon = AppIconType.Gateways
+                            )
+                        }
+                    } else {
+                        items(gateways, key = { it.deviceId }) { gw ->
+                            val isOnline = gw.status == "ONLINE"
+                            with(sharedTransitionScope) {
+                                GlassCard(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .sharedBounds(
+                                            sharedContentState = rememberSharedContentState(key = "gw-card-${gw.deviceId}"),
+                                            animatedVisibilityScope = animatedVisibilityScope
+                                        ),
+                                    onClick = { onSelectGateway(gw.deviceId) }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f).padding(end = BreachSpacing.xs)) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(BreachSpacing.xs)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(8.dp)
+                                                        .clip(CircleShape)
+                                                        .background(if (isOnline) semantic.success else semantic.critical)
+                                                )
+                                                Text(
+                                                    text = gw.gatewayId,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    modifier = Modifier.sharedElement(
+                                                        sharedContentState = rememberSharedContentState(key = "gw-title-${gw.deviceId}"),
+                                                        animatedVisibilityScope = animatedVisibilityScope
+                                                    )
+                                                )
+                                            }
+                                            Text(
+                                                text = "${gw.deviceName} (${gw.model})",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(top = 2.dp)
+                                            )
+                                        }
+                                        StatusBadge(status = gw.status)
+                                    }
+
+                                    Spacer(modifier = Modifier.height(BreachSpacing.sm))
+                                    HorizontalDivider(color = semantic.hairline)
+                                    Spacer(modifier = Modifier.height(BreachSpacing.xs))
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column {
+                                            Text("Service", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                            Text(if (isOnline) "ONLINE" else "STOPPED", color = if (isOnline) semantic.success else semantic.critical, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        Column {
+                                            Text("Heartbeat", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                            Text("${gw.lastSeenSecondsAgo}s ago", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                                        }
+                                        Column {
+                                            Text("SMS Sent", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                            Text("${gw.smsSentCount}", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            }
 
-            item {
-                Text(
-                    text = "SMS Telemetry",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-
-            item {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceAround
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(smsMetrics?.totalSent?.toString() ?: "—", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
-                            Text("Sent Today", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                        }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(smsMetrics?.delivered?.toString() ?: "—", color = semantic.success, fontSize = 22.sp, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
-                            Text("Delivered", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                        }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(smsMetrics?.failed?.toString() ?: "—", color = semantic.critical, fontSize = 22.sp, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
-                            Text("Failed", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                        }
+                    item {
+                        Text(
+                            text = "SMS Telemetry",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(top = BreachSpacing.xxs)
+                        )
                     }
-                }
-            }
 
-            item {
-                Text(
-                    text = "Recent Message Events",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            if (recentSmsLogs.isEmpty()) {
-                item {
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Text("No SMS messages dispatched today.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                    }
-                }
-            } else {
-                items(recentSmsLogs) { log ->
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                    item {
+                        GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Row(
-                                modifier = Modifier.weight(1f).padding(end = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceAround
                             ) {
-                                AppIcon(AppIconType.SimCard, Modifier.size(16.dp), MaterialTheme.colorScheme.primary)
-                                Column {
-                                    Text("OTP → ${log.phone}", color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(log.gatewayId, color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(smsMetrics?.totalSent?.toString() ?: "—", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
+                                    Text("Sent Today", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(smsMetrics?.delivered?.toString() ?: "—", color = semantic.success, fontSize = 22.sp, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
+                                    Text("Delivered", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(smsMetrics?.failed?.toString() ?: "—", color = semantic.critical, fontSize = 22.sp, fontWeight = FontWeight.Bold, style = TextStyle(fontFeatureSettings = "tnum"))
+                                    Text("Failed", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-                            StatusBadge(status = log.status)
+                        }
+                    }
+
+                    item {
+                        Text(
+                            text = "Recent Message Events",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    if (recentSmsLogs.isEmpty()) {
+                        item {
+                            StatePanel(
+                                state = PanelState.EMPTY,
+                                title = "No SMS messages today",
+                                message = "OTP dispatch events relayed through connected hardware nodes will stream here.",
+                                icon = AppIconType.SimCard
+                            )
+                        }
+                    } else {
+                        items(recentSmsLogs) { log ->
+                            GlassCard(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f).padding(end = BreachSpacing.xs),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(BreachSpacing.sm)
+                                    ) {
+                                        AppIcon(AppIconType.SimCard, Modifier.size(16.dp), MaterialTheme.colorScheme.primary)
+                                        Column {
+                                            Text("OTP → ${log.phone}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                            Text(log.gatewayId, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                        }
+                                    }
+                                    StatusBadge(status = log.status)
+                                }
+                            }
                         }
                     }
                 }
             }
-            }
-        }
         }
     }
 }

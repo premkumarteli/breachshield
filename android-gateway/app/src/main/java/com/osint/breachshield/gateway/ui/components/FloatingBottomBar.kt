@@ -1,7 +1,7 @@
 package com.osint.breachshield.gateway.ui.components
 
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,7 +41,11 @@ import androidx.compose.ui.unit.sp
 import com.osint.breachshield.gateway.ui.navigation.NavRoutes
 import com.osint.breachshield.gateway.ui.theme.AppIcon
 import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.BreachMotion
+import com.osint.breachshield.gateway.ui.theme.BreachRadii
+import com.osint.breachshield.gateway.ui.theme.BreachSpacing
 import com.osint.breachshield.gateway.ui.theme.LocalDarkTheme
+import com.osint.breachshield.gateway.ui.theme.LocalReducedMotion
 import com.osint.breachshield.gateway.ui.theme.liquidGlass
 
 private data class BottomNavItem(val route: String, val label: String, val icon: AppIconType)
@@ -54,9 +58,10 @@ private val Destinations = listOf(
 )
 
 /**
- * V10 Detached Adaptive Glass Navigation Dock:
- * Compact centered floating pill using live Haze backdrop blur, stacked monochrome line icons,
- * and a smoothly sliding translucent lens indicator.
+ * Detached Floating Liquid Glass Dock:
+ * - Centered pill decoupled from screen edge with proper gesture-bar & nav-bar insets.
+ * - Live Haze chrome blur refracting scrolling content cards underneath.
+ * - Generous 62dp height (> 48dp touch targets), sliding specular lens, reduced-motion aware.
  */
 @Composable
 fun FloatingBottomBar(
@@ -65,6 +70,7 @@ fun FloatingBottomBar(
     modifier: Modifier = Modifier
 ) {
     val dark = LocalDarkTheme.current
+    val reducedMotion = LocalReducedMotion.current
     val scheme = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
     val activeIndex = Destinations.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
@@ -73,17 +79,16 @@ fun FloatingBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 28.dp, vertical = 14.dp),
+            .padding(horizontal = BreachSpacing.lg, vertical = BreachSpacing.md),
         contentAlignment = Alignment.Center
     ) {
         BoxWithConstraints(
             modifier = Modifier
-                .widthIn(max = 312.dp)
+                .widthIn(max = 324.dp)
                 .fillMaxWidth()
-                .height(60.dp)
+                .height(62.dp)
                 .liquidGlass(
-                    shape = RoundedCornerShape(30.dp),
-                    elevation = 10.dp,
+                    shape = RoundedCornerShape(BreachRadii.pill),
                     hasSheen = true,
                     useLiveBlur = true,
                     useChromeBlur = true,
@@ -94,27 +99,29 @@ fun FloatingBottomBar(
             val slotWidth = maxWidth / Destinations.size
             val indicatorOffset by animateDpAsState(
                 targetValue = slotWidth * activeIndex,
-                animationSpec = tween(
-                    durationMillis = 380,
-                    easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
-                ),
-                label = "v10DockIndicatorOffset"
+                animationSpec = if (reducedMotion) {
+                    snap()
+                } else {
+                    tween(
+                        durationMillis = 340,
+                        easing = BreachMotion.DockEasing
+                    )
+                },
+                label = "dockIndicatorOffset"
             )
 
-            // Sliding monochrome glass lens behind active tab
+            // Sliding specular glass pill behind active destination
             Box(
                 modifier = Modifier
                     .offset(x = indicatorOffset)
                     .width(slotWidth)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(
-                        if (dark) Color(0x24FFFFFF) else Color(0x12000000)
-                    )
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(if (dark) Color(0x26FFFFFF) else Color(0x16000000))
                     .border(
                         width = 1.dp,
-                        color = if (dark) Color(0x38FFFFFF) else Color(0x22000000),
-                        shape = RoundedCornerShape(22.dp)
+                        color = if (dark) Color(0x42FFFFFF) else Color(0x26000000),
+                        shape = RoundedCornerShape(26.dp)
                     )
             )
 
@@ -127,14 +134,14 @@ fun FloatingBottomBar(
                     val tint = if (selected) {
                         scheme.onSurface
                     } else {
-                        scheme.onSurfaceVariant.copy(alpha = 0.78f)
+                        scheme.onSurfaceVariant
                     }
 
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(22.dp))
+                            .clip(RoundedCornerShape(26.dp))
                             .selectable(
                                 selected = selected,
                                 role = Role.Tab,
@@ -158,8 +165,8 @@ fun FloatingBottomBar(
                             text = item.label,
                             modifier = Modifier.padding(top = 3.dp),
                             color = tint,
-                            fontSize = 9.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = 10.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1
                         )
                     }

@@ -31,6 +31,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
+import com.osint.breachshield.gateway.ui.theme.BreachMotion
+import com.osint.breachshield.gateway.ui.theme.LocalReducedMotion
 import com.osint.breachshield.gateway.ui.theme.chromeHazeSource
 import com.osint.breachshield.gateway.ui.auth.AdminLoginScreen
 import com.osint.breachshield.gateway.ui.components.FloatingBottomBar
@@ -248,6 +250,9 @@ private fun ThemeRevealOverlay(
     darkTheme: Boolean,
     toggleOrigin: Offset?
 ) {
+    val reducedMotion = LocalReducedMotion.current
+    if (reducedMotion) return
+
     val progress = remember { Animatable(0f) }
     var initialized by remember { mutableStateOf(false) }
     var visible by remember { mutableStateOf(false) }
@@ -260,7 +265,7 @@ private fun ThemeRevealOverlay(
             progress.snapTo(0f)
             progress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = BreachMotion.StandardMs, easing = BreachMotion.StandardEasing)
             )
             visible = false
         }

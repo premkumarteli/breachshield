@@ -28,6 +28,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.osint.breachshield.gateway.ui.theme.BreachSpacing
+import com.osint.breachshield.gateway.ui.theme.LocalReducedMotion
 import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
 
 @Composable
@@ -36,8 +38,9 @@ fun StatusBadge(
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalSemanticColors.current
+    val reducedMotion = LocalReducedMotion.current
     val upper = status.uppercase()
-    val isLive = upper in listOf(
+    val isLive = !reducedMotion && upper in listOf(
         "ALL_SYSTEMS_OPERATIONAL", "OPERATIONAL", "HEALTHY", "ONLINE", "DELIVERED", "SUCCESS"
     )
 
@@ -50,10 +53,10 @@ fun StatusBadge(
                 if (upper == "ALL_SYSTEMS_OPERATIONAL") "OPERATIONAL" else status
             )
 
-        "IDLE", "ATTENTION_REQUIRED", "WARNING", "STANDBY" ->
+        "IDLE", "ATTENTION_REQUIRED", "WARNING", "STANDBY", "ATTENTION" ->
             Tuple4(semantic.warning, semantic.warning.copy(alpha = 0.14f), semantic.warning, status)
 
-        "CRITICAL", "HIGH", "OFFLINE", "FAILED", "GATEWAYS_DEGRADED" ->
+        "CRITICAL", "HIGH", "OFFLINE", "FAILED", "GATEWAYS_DEGRADED", "DEGRADED" ->
             Tuple4(semantic.critical, semantic.critical.copy(alpha = 0.14f), semantic.critical, status)
 
         else ->
@@ -65,25 +68,34 @@ fun StatusBadge(
             )
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "badgePulse")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (isLive) 2.2f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulseScale"
-    )
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = if (isLive) 0.55f else 0f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulseAlpha"
-    )
+    val pulseScale: Float
+    val pulseAlpha: Float
+    if (isLive) {
+        val infiniteTransition = rememberInfiniteTransition(label = "badgePulse")
+        val s by infiniteTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 2.1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1500, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "pulseScale"
+        )
+        val a by infiniteTransition.animateFloat(
+            initialValue = 0.50f,
+            targetValue = 0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1500, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "pulseAlpha"
+        )
+        pulseScale = s
+        pulseAlpha = a
+    } else {
+        pulseScale = 1f
+        pulseAlpha = 0f
+    }
 
     Row(
         modifier = modifier
@@ -93,13 +105,13 @@ fun StatusBadge(
                 1.dp,
                 Brush.verticalGradient(
                     listOf(
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
-                        dotColor.copy(alpha = 0.45f)
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f),
+                        dotColor.copy(alpha = 0.42f)
                     )
                 ),
                 RoundedCornerShape(20.dp)
             )
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = BreachSpacing.sm, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -123,7 +135,7 @@ fun StatusBadge(
         Text(
             text = label,
             color = textColor,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
             letterSpacing = 0.4.sp

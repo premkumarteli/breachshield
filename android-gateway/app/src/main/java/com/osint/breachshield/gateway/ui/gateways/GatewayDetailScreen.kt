@@ -5,20 +5,21 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.osint.breachshield.gateway.ui.components.AmbientCyberCanvas
 import com.osint.breachshield.gateway.ui.components.GlassCard
+import com.osint.breachshield.gateway.ui.components.GlassTopBar
 import com.osint.breachshield.gateway.ui.components.StatusBadge
-import com.osint.breachshield.gateway.ui.theme.AppIcon
-import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.BreachRadii
+import com.osint.breachshield.gateway.ui.theme.BreachSpacing
 import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
@@ -35,43 +36,22 @@ fun GatewayDetailScreen(
     val gateway = gateways.find { it.deviceId == deviceId }
     val semantic = LocalSemanticColors.current
 
-    AmbientCyberCanvas(includeHazeSource = false) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        with(sharedTransitionScope) {
-                            Text(
-                                text = gateway?.gatewayId ?: "Gateway Diagnostics",
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.sharedElement(
-                                    sharedContentState = rememberSharedContentState(key = "gw-title-$deviceId"),
-                                    animatedVisibilityScope = animatedVisibilityScope
-                                )
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            AppIcon(AppIconType.ArrowLeft, Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.85f)
-                    )
-                )
-            },
-            containerColor = androidx.compose.ui.graphics.Color.Transparent
-        ) { padding ->
+    AmbientCyberCanvas(showRidgeRelief = true) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            GlassTopBar(
+                eyebrow = "NODE DIAGNOSTICS",
+                title = gateway?.gatewayId ?: "Gateway Details",
+                onBack = onBack
+            )
+
             LazyColumn(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 20.dp),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 40.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = BreachSpacing.md),
+                contentPadding = PaddingValues(top = BreachSpacing.sm, bottom = BreachSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(BreachSpacing.md)
             ) {
                 item {
                     with(sharedTransitionScope) {
@@ -88,18 +68,20 @@ fun GatewayDetailScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Column(modifier = Modifier.weight(1f).padding(end = BreachSpacing.xs)) {
                                     Text(
                                         text = gateway?.deviceName ?: "Hardware Node",
+                                        style = MaterialTheme.typography.titleLarge,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold
+                                        modifier = Modifier.sharedElement(
+                                            sharedContentState = rememberSharedContentState(key = "gw-title-$deviceId"),
+                                            animatedVisibilityScope = animatedVisibilityScope
+                                        )
                                     )
                                     Text(
                                         text = "Device ID: $deviceId",
+                                        style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.outline,
-                                        fontSize = 11.sp,
-                                        fontFamily = FontFamily.Monospace,
                                         modifier = Modifier.padding(top = 2.dp)
                                     )
                                 }
@@ -113,12 +95,10 @@ fun GatewayDetailScreen(
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = "HARDWARE & OS DIAGNOSTICS",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(BreachSpacing.sm))
 
                         DetailRow("Manufacturer", gateway?.manufacturer?.takeIf { it.isNotBlank() } ?: "—")
                         DetailRow("Device Model", gateway?.model?.takeIf { it.isNotBlank() } ?: "—")
@@ -134,12 +114,10 @@ fun GatewayDetailScreen(
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = "CONNECTION & THROUGHPUT",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(BreachSpacing.sm))
 
                         DetailRow("Gateway ID", gateway?.gatewayId ?: "—")
                         DetailRow("Last Heartbeat", gateway?.lastSeenSecondsAgo?.let { "$it seconds ago" } ?: "—")
@@ -148,23 +126,26 @@ fun GatewayDetailScreen(
                 }
 
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(BreachSpacing.xs)) {
                         Button(
                             onClick = { viewModel.sendAction(deviceId, "PING") },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             ),
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(BreachRadii.sm),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(BreachSpacing.minTouchTarget)
                         ) {
-                            Text("Send Ping Test Command", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                            Text("Send Ping Test Command", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
 
                         if (actionMessage != null) {
                             Text(
                                 text = actionMessage ?: "",
                                 color = semantic.success,
-                                fontSize = 12.sp
+                                style = MaterialTheme.typography.bodySmall
                             )
                         }
                     }
@@ -182,7 +163,7 @@ private fun DetailRow(label: String, value: String) {
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(text = label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-        Text(text = value, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text = value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
     }
 }

@@ -5,19 +5,20 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,8 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -54,13 +53,21 @@ import com.osint.breachshield.gateway.ui.components.AmbientCyberCanvas
 import com.osint.breachshield.gateway.ui.components.AnimatedMetricCounter
 import com.osint.breachshield.gateway.ui.components.FigmaBrandBar
 import com.osint.breachshield.gateway.ui.components.GlassCard
+import com.osint.breachshield.gateway.ui.components.GlassIconAction
+import com.osint.breachshield.gateway.ui.components.PanelState
 import com.osint.breachshield.gateway.ui.components.PostureState
+import com.osint.breachshield.gateway.ui.components.RevolvingWireframeGlobe
 import com.osint.breachshield.gateway.ui.components.SecurityPostureHeroCard
 import com.osint.breachshield.gateway.ui.components.ServerConnectDialog
+import com.osint.breachshield.gateway.ui.components.StatePanel
+import com.osint.breachshield.gateway.ui.components.StatusBadge
 import com.osint.breachshield.gateway.ui.theme.AppIcon
 import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.BreachMotion
+import com.osint.breachshield.gateway.ui.theme.BreachRadii
+import com.osint.breachshield.gateway.ui.theme.BreachSpacing
+import com.osint.breachshield.gateway.ui.theme.LocalReducedMotion
 import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
-import com.osint.breachshield.gateway.ui.theme.liquidGlass
 import com.osint.breachshield.gateway.ui.theme.tactilePress
 import ir.ehsannarmani.compose_charts.LineChart
 import ir.ehsannarmani.compose_charts.models.AnimationMode
@@ -79,6 +86,7 @@ fun HomeScreen(
     onNavigateToUsers: () -> Unit,
     onNavigateToGateways: () -> Unit,
     onNavigateToAlerts: () -> Unit,
+    onNavigateToLanding: () -> Unit = {},
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onThemeButtonPositioned: (Offset) -> Unit = {},
@@ -89,6 +97,7 @@ fun HomeScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val metrics = overview?.metrics
     val semantic = LocalSemanticColors.current
+    val reducedMotion = LocalReducedMotion.current
     var showQrConnect by remember { mutableStateOf(false) }
 
     if (showQrConnect) {
@@ -112,13 +121,13 @@ fun HomeScreen(
 
     val themeRotation by animateFloatAsState(
         targetValue = if (darkTheme) 0f else 180f,
-        animationSpec = tween(420),
+        animationSpec = if (reducedMotion) snap() else tween(400, easing = BreachMotion.StandardEasing),
         label = "themeIconRotation"
     )
 
     val refreshRotation by animateFloatAsState(
         targetValue = if (isRefreshing) 360f else 0f,
-        animationSpec = if (isRefreshing) tween(900, easing = LinearEasing) else snap(),
+        animationSpec = if (isRefreshing && !reducedMotion) tween(900, easing = LinearEasing) else snap(),
         label = "refreshRotation"
     )
 
@@ -130,27 +139,38 @@ fun HomeScreen(
 
     val postureState = when {
         overview == null -> PostureState.AWAITING
-        (activeAlerts ?: 0) > 0 -> PostureState.ATTENTION
-        !serverReportsHealthy -> PostureState.DEGRADED
+        serverStatus == "GATEWAYS_DEGRADED" || serverStatus == "DEGRADED" -> PostureState.DEGRADED
+        (activeAlerts ?: 0) > 0 || !serverReportsHealthy -> PostureState.ATTENTION
         else -> PostureState.OPERATIONAL
+    }
+    val postureColor = when (postureState) {
+        PostureState.OPERATIONAL -> semantic.success
+        PostureState.ATTENTION -> semantic.warning
+        PostureState.DEGRADED -> semantic.critical
+        PostureState.AWAITING -> MaterialTheme.colorScheme.outline
+    }
+    val postureTitle = when (postureState) {
+        PostureState.OPERATIONAL -> "All systems nominal"
+        PostureState.ATTENTION -> "${activeAlerts ?: 0} alert${if (activeAlerts == 1) "" else "s"} require attention"
+        PostureState.DEGRADED -> "Relay nodes degraded"
+        PostureState.AWAITING -> "Awaiting telemetry"
     }
     val postureBadge = when (postureState) {
         PostureState.OPERATIONAL -> "Operational"
-        PostureState.ATTENTION -> "Attention required"
-        PostureState.DEGRADED -> "Degraded state"
-        PostureState.AWAITING -> "Awaiting telemetry"
-    }
-    val postureTitle = when (postureState) {
-        PostureState.OPERATIONAL -> "All systems operational"
-        PostureState.ATTENTION -> "$activeAlerts unresolved alerts"
-        PostureState.DEGRADED -> "Attention required"
-        PostureState.AWAITING -> "Connecting to SOC"
+        PostureState.ATTENTION -> "Attention"
+        PostureState.DEGRADED -> "Degraded"
+        PostureState.AWAITING -> "Awaiting"
     }
     val postureSubtitle = when {
-        overview == null -> "Real-time health will render once the backend responds."
-        (activeAlerts ?: 0) > 0 -> "Review active security alerts in triage below."
-        !serverReportsHealthy -> "Server status: ${overview?.systemStatus ?: "Unknown"}"
-        else -> "${metrics?.gatewaysOnline ?: 0}/${metrics?.gatewaysTotal ?: 0} relays online · No active alerts"
+        overview == null -> "Connect to your BreachShield server via QR or Wi-Fi to inspect telemetry."
+        (activeAlerts ?: 0) > 0 -> "Review unresolved security incidents or run Shield Copilot triage."
+        !serverReportsHealthy -> "Reported server posture: ${overview?.systemStatus ?: "Unknown"}"
+        else -> "${metrics?.gatewaysOnline ?: 0}/${metrics?.gatewaysTotal ?: 0} relays online · ${metrics?.activeUsersCount ?: 0} active sessions"
+    }
+    val (ctaLabel, ctaAction) = when {
+        (activeAlerts ?: 0) > 0 -> "Review $activeAlerts alerts" to onNavigateToAlerts
+        (metrics?.activeUsersCount ?: 0) > 0 -> "Inspect ${metrics?.activeUsersCount} active sessions" to onNavigateToUsers
+        else -> "Inspect relay nodes" to onNavigateToGateways
     }
     val ringFraction: Float? = if (metrics != null) {
         val relayRatio = if (metrics.gatewaysTotal > 0) {
@@ -172,7 +192,27 @@ fun HomeScreen(
         PostureState.AWAITING -> "—"
     }
 
-    AmbientCyberCanvas {
+    AmbientCyberCanvas(
+        backdropOverlay = {
+            // Signature Revolving Wireframe Earth positioned behind & above the fold so cards
+            // refract its rotating meridians when scrolled while remaining clear at rest.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(top = 64.dp),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                RevolvingWireframeGlobe(
+                    modifier = Modifier
+                        .sizeIn(maxWidth = 288.dp, maxHeight = 288.dp)
+                        .fillMaxWidth(0.74f)
+                        .aspectRatio(1f),
+                    postureColor = postureColor
+                )
+            }
+        }
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -181,65 +221,35 @@ fun HomeScreen(
             FigmaBrandBar(
                 avatarInitials = initials,
                 subtitle = "PRIVACY INTELLIGENCE · ADMIN",
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = BreachSpacing.md),
                 trailingActions = {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = true, useLiveBlur = true)
-                            .semantics { contentDescription = "Scan server QR or connect on Wi-Fi" }
-                            .tactilePress { showQrConnect = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AppIcon(
-                            icon = AppIconType.QrCode,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = true, useLiveBlur = true)
-                            .semantics { contentDescription = "Refresh server overview" }
-                            .tactilePress(enabled = !isRefreshing) { viewModel.fetchOverview() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AppIcon(
-                            icon = AppIconType.Refresh,
-                            modifier = Modifier
-                                .size(16.dp)
-                                .rotate(refreshRotation),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .onGloballyPositioned { coords ->
-                                val pos = coords.positionInRoot()
-                                onThemeButtonPositioned(
-                                    Offset(
-                                        pos.x + coords.size.width / 2f,
-                                        pos.y + coords.size.height / 2f
-                                    )
+                    GlassIconAction(
+                        icon = AppIconType.QrCode,
+                        contentDescription = "Scan server QR or connect on Wi-Fi",
+                        onClick = { showQrConnect = true }
+                    )
+                    GlassIconAction(
+                        icon = AppIconType.Refresh,
+                        contentDescription = "Refresh server overview",
+                        enabled = !isRefreshing,
+                        onClick = { viewModel.fetchOverview() },
+                        iconModifier = Modifier.rotate(refreshRotation)
+                    )
+                    GlassIconAction(
+                        icon = if (darkTheme) AppIconType.ThemeSun else AppIconType.ThemeMoon,
+                        contentDescription = if (darkTheme) "Switch to Pearl light theme" else "Switch to Obsidian dark theme",
+                        onClick = onToggleTheme,
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            val pos = coords.positionInRoot()
+                            onThemeButtonPositioned(
+                                Offset(
+                                    pos.x + coords.size.width / 2f,
+                                    pos.y + coords.size.height / 2f
                                 )
-                            }
-                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = true, useLiveBlur = true)
-                            .semantics {
-                                contentDescription = if (darkTheme) "Switch to Pearl light theme" else "Switch to Obsidian dark theme"
-                            }
-                            .tactilePress { onToggleTheme() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AppIcon(
-                            icon = if (darkTheme) AppIconType.ThemeSun else AppIconType.ThemeMoon,
-                            modifier = Modifier
-                                .size(16.dp)
-                                .rotate(themeRotation),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                            )
+                        },
+                        iconModifier = Modifier.rotate(themeRotation)
+                    )
                 }
             )
 
@@ -254,217 +264,198 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .navigationBarsPadding()
-                        .padding(horizontal = 20.dp),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 158.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                        .padding(horizontal = BreachSpacing.md),
+                    contentPadding = PaddingValues(top = BreachSpacing.xs, bottom = 148.dp),
+                    verticalArrangement = Arrangement.spacedBy(BreachSpacing.md)
                 ) {
-                item {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Text(
-                            text = "SECURITY WORKSPACE / OVERVIEW",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            letterSpacing = 1.8.sp
-                        )
-                        Text(
-                            text = "Your security,\nin perspective.",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 29.sp,
-                            lineHeight = 32.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = (-0.9).sp
-                        )
-                        Text(
-                            text = "$greeting, $adminName · A focused view of relay availability and verification activity.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp
-                        )
-                    }
-                }
-
-                if (errorMessage != null) {
+                    // 1. Unobstructed Orbital Hero Stage revealing the Revolving Silver Wireframe Earth
                     item {
-                        GlassCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            borderColor = semantic.critical,
-                            elevation = 0.dp,
-                            padding = PaddingValues(14.dp)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(198.dp)
                         ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            AppIcon(
-                                icon = AppIconType.Warning,
-                                modifier = Modifier.size(20.dp),
-                                tint = semantic.critical
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(top = BreachSpacing.xs),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(BreachSpacing.xs)
+                            ) {
+                                StatusBadge(status = postureBadge)
                                 Text(
-                                    text = "Connection unavailable",
-                                    color = semantic.critical,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = errorMessage.orEmpty(),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontSize = 11.sp
+                                    text = "$greeting, $adminName",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Text(
-                                text = "Retry",
-                                color = MaterialTheme.colorScheme.primary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { viewModel.fetchOverview() }
-                                    .padding(8.dp)
-                            )
-                        }
-                    }
-                }
-            }
 
-            item {
-                SecurityPostureHeroCard(
-                    postureState = postureState,
-                    statusTitle = postureTitle,
-                    statusSubtitle = postureSubtitle,
-                    badgeText = postureBadge,
-                    ringFraction = ringFraction,
-                    centerLabel = centerLabel
-                )
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeading(
-                        title = "Live signals",
-                        detail = if (overview == null) "Waiting for server" else "Reported by server"
-                    )
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        padding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
-                        elevation = 0.dp
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SignalCounterMetric(
-                                label = "Sessions",
-                                count = metrics?.activeUsersCount,
-                                accent = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .tactilePress { onNavigateToUsers() }
-                            )
-                            MetricDivider()
                             Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .tactilePress { onNavigateToGateways() },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                modifier = Modifier.align(Alignment.BottomStart),
+                                verticalArrangement = Arrangement.spacedBy(BreachSpacing.xxs)
                             ) {
                                 Text(
-                                    text = if (metrics != null) "${metrics.gatewaysOnline}/${metrics.gatewaysTotal}" else "—",
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    style = TextStyle(fontFeatureSettings = "tnum")
+                                    text = "PRIVACY PERIMETER",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
                                 )
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    if ((metrics?.gatewaysOnline ?: 0) > 0) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(6.dp)
-                                                .clip(CircleShape)
-                                                .background(semantic.success)
-                                        )
-                                    }
-                                    Text("Relays", color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
-                                }
+                                Text(
+                                    text = "Your security,\nin perspective.",
+                                    style = MaterialTheme.typography.displayLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                             }
-                            MetricDivider()
-                            SignalCounterMetric(
-                                label = "Alerts",
-                                count = metrics?.activeAlertsCount,
-                                accent = MaterialTheme.colorScheme.onSurface,
-                                dotColor = if ((metrics?.activeAlertsCount ?: 0) > 0) semantic.warning else null,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .tactilePress { onNavigateToAlerts() }
+                        }
+                    }
+
+                    // Error / Offline state when backend is unreachable
+                    if (errorMessage != null) {
+                        item {
+                            StatePanel(
+                                state = PanelState.OFFLINE,
+                                title = "Server connection unavailable",
+                                message = errorMessage.orEmpty(),
+                                actionLabel = "Retry Connection",
+                                onAction = { viewModel.fetchOverview() }
                             )
                         }
                     }
-                }
-            }
 
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeading(
-                        title = "SMS throughput",
-                        detail = metrics?.let { "${it.smsSentToday} dispatched today" } ?: "No telemetry"
-                    )
-                    BezierActivityCard(
-                        values = overview?.activitySparkline.orEmpty(),
-                        deliveredValues = overview?.deliveredSparkline.orEmpty(),
-                        failedValues = overview?.failedSparkline.orEmpty(),
-                        labels = overview?.sparklineLabels.orEmpty(),
-                        windowLabel = overview?.sparklineWindow,
-                        successRate = metrics?.smsSuccessRate
-                    )
-                }
-            }
-
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeading(title = "Triage & workspace", detail = "Quick access")
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                        elevation = 0.dp
-                    ) {
-                        WorkspaceAction(
-                            icon = AppIconType.Users,
-                            title = "Active sessions",
-                            subtitle = "Monitor visitor lookups and terminate anomalies",
-                            tint = semantic.accentCyan,
-                            onClick = onNavigateToUsers
-                        )
-                        ActionDivider()
-                        WorkspaceAction(
-                            icon = AppIconType.Gateways,
-                            title = "SMS relay nodes",
-                            subtitle = "Inspect SIM hardware health and test dispatch",
-                            tint = semantic.success,
-                            onClick = onNavigateToGateways
-                        )
-                        ActionDivider()
-                        WorkspaceAction(
-                            icon = AppIconType.Alerts,
-                            title = "Security alerts",
-                            subtitle = if ((activeAlerts ?: 0) > 0) "$activeAlerts alerts require review" else "Review unresolved platform alerts",
-                            tint = semantic.warning,
-                            onClick = onNavigateToAlerts
+                    // 2. Primary Posture Hero & Contextual Primary CTA
+                    item {
+                        SecurityPostureHeroCard(
+                            postureState = postureState,
+                            statusTitle = postureTitle,
+                            statusSubtitle = postureSubtitle,
+                            badgeText = postureBadge,
+                            ringFraction = ringFraction,
+                            centerLabel = centerLabel,
+                            primaryActionLabel = ctaLabel,
+                            onPrimaryAction = ctaAction
                         )
                     }
+
+                    // 3. Live Telemetry Signals & Adaptive SMS Relay Curve
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(BreachSpacing.xs)) {
+                            SectionHeading(
+                                title = "Live signals",
+                                detail = if (overview == null) "Waiting for server" else "Reported by server"
+                            )
+                            GlassCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                padding = PaddingValues(horizontal = BreachSpacing.md, vertical = BreachSpacing.md)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    SignalCounterMetric(
+                                        label = "Sessions",
+                                        count = metrics?.activeUsersCount,
+                                        accent = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .tactilePress { onNavigateToUsers() }
+                                    )
+                                    MetricDivider()
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .tactilePress { onNavigateToGateways() },
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = if (metrics != null) "${metrics.gatewaysOnline}/${metrics.gatewaysTotal}" else "—",
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontSize = 22.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            style = TextStyle(fontFeatureSettings = "tnum")
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            if ((metrics?.gatewaysOnline ?: 0) > 0) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(6.dp)
+                                                        .clip(CircleShape)
+                                                        .background(semantic.success)
+                                                )
+                                            }
+                                            Text("Relays", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                        }
+                                    }
+                                    MetricDivider()
+                                    SignalCounterMetric(
+                                        label = "Alerts",
+                                        count = metrics?.activeAlertsCount,
+                                        accent = MaterialTheme.colorScheme.onSurface,
+                                        dotColor = if ((metrics?.activeAlertsCount ?: 0) > 0) semantic.warning else null,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .tactilePress { onNavigateToAlerts() }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(BreachSpacing.xs)) {
+                            SectionHeading(
+                                title = "SMS throughput",
+                                detail = metrics?.let { "${it.smsSentToday} dispatched today" } ?: "No telemetry"
+                            )
+                            BezierActivityCard(
+                                values = overview?.activitySparkline.orEmpty(),
+                                deliveredValues = overview?.deliveredSparkline.orEmpty(),
+                                failedValues = overview?.failedSparkline.orEmpty(),
+                                labels = overview?.sparklineLabels.orEmpty(),
+                                windowLabel = overview?.sparklineWindow,
+                                successRate = metrics?.smsSuccessRate
+                            )
+                        }
+                    }
+
+                    // 4. Secondary Operational Triage Navigation
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(BreachSpacing.xs)) {
+                            SectionHeading(title = "Triage & workspace", detail = "Quick access")
+                            GlassCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                padding = PaddingValues(horizontal = BreachSpacing.md, vertical = BreachSpacing.xxs)
+                            ) {
+                                WorkspaceAction(
+                                    icon = AppIconType.Users,
+                                    title = "Active sessions",
+                                    subtitle = "Monitor verification lookups and terminate anomalies",
+                                    tint = semantic.accentCyan,
+                                    onClick = onNavigateToUsers
+                                )
+                                ActionDivider()
+                                WorkspaceAction(
+                                    icon = AppIconType.Gateways,
+                                    title = "SMS relay nodes",
+                                    subtitle = "Inspect SIM hardware health and test dispatch",
+                                    tint = semantic.success,
+                                    onClick = onNavigateToGateways
+                                )
+                                ActionDivider()
+                                WorkspaceAction(
+                                    icon = AppIconType.Alerts,
+                                    title = "Security alerts",
+                                    subtitle = if ((activeAlerts ?: 0) > 0) "$activeAlerts alerts require review" else "Review unresolved platform alerts",
+                                    tint = semantic.warning,
+                                    onClick = onNavigateToAlerts
+                                )
+                            }
+                        }
+                    }
                 }
-            }
-            }
             }
         }
     }
@@ -477,8 +468,8 @@ private fun SectionHeading(title: String, detail: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        Text(detail, color = MaterialTheme.colorScheme.outline, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+        Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Text(detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -508,7 +499,7 @@ private fun SignalCounterMetric(
                         .background(dotColor)
                 )
             }
-            Text(label, color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
         }
     }
 }
@@ -542,8 +533,7 @@ private fun BezierActivityCard(
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        padding = PaddingValues(16.dp),
-        elevation = 0.dp
+        padding = PaddingValues(BreachSpacing.md)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -551,29 +541,29 @@ private fun BezierActivityCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Relay curve", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("Relay curve", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(
                     text = windowLabel ?: "Recent activity intervals",
-                    color = MaterialTheme.colorScheme.outline,
-                    fontSize = 10.sp
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = successRate ?: "—",
                     color = semantic.success,
-                    fontSize = 16.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     style = TextStyle(fontFeatureSettings = "tnum")
                 )
-                Text("Success rate", color = MaterialTheme.colorScheme.outline, fontSize = 9.sp)
+                Text("Success rate", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
             }
         }
 
         if (values.any { it > 0 }) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(BreachSpacing.xs))
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(BreachSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LegendChip(color = onSurfaceColor, label = "Total (${values.sum()})")
@@ -586,21 +576,21 @@ private fun BezierActivityCard(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(BreachSpacing.sm))
 
         if (values.isEmpty()) {
             Text(
                 text = "Activity history is not available yet.",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(vertical = 18.dp)
+                modifier = Modifier.padding(vertical = BreachSpacing.md)
             )
         } else if (values.all { it <= 0 }) {
             Text(
                 text = "No SMS activity was recorded in the last 24h.",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(vertical = 18.dp)
+                modifier = Modifier.padding(vertical = BreachSpacing.md)
             )
         } else {
             val chartPoints = if (doubleValues.size == 1) listOf(0.0, doubleValues.first()) else doubleValues
@@ -610,7 +600,7 @@ private fun BezierActivityCard(
             LineChart(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(132.dp),
+                    .height(136.dp),
                 data = remember(chartPoints, deliveredPoints, chartStrokeColor, deliveredStrokeColor) {
                     buildList {
                         add(
@@ -669,7 +659,7 @@ private fun BezierActivityCard(
                     textStyle = TextStyle(color = onSurfaceColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 )
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(BreachSpacing.xs))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -677,11 +667,11 @@ private fun BezierActivityCard(
                 val startLabel = labels.firstOrNull() ?: "Earlier"
                 val midLabel = if (labels.size >= 3) labels[labels.size / 2] else null
                 val endLabel = labels.lastOrNull() ?: "Now"
-                Text(startLabel, color = MaterialTheme.colorScheme.outline, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                Text(startLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 if (midLabel != null) {
-                    Text(midLabel, color = MaterialTheme.colorScheme.outline, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                    Text(midLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 }
-                Text(endLabel, color = MaterialTheme.colorScheme.outline, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                Text(endLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
             }
         }
     }
@@ -702,7 +692,7 @@ private fun LegendChip(color: Color, label: String) {
         Text(
             text = label,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 9.sp,
+            fontSize = 10.sp,
             fontFamily = FontFamily.Monospace
         )
     }
@@ -719,26 +709,29 @@ private fun WorkspaceAction(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
             .tactilePress(onClick = onClick)
-            .padding(vertical = 13.dp),
+            .padding(vertical = BreachSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(BreachSpacing.sm)
     ) {
         Box(
             modifier = Modifier
                 .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(tint.copy(alpha = 0.13f)),
+                .clip(RoundedCornerShape(BreachRadii.sm))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
             AppIcon(icon = icon, modifier = Modifier.size(18.dp), tint = tint)
         }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        AppIcon(icon = AppIconType.ChevronRight, modifier = Modifier.size(15.dp), tint = MaterialTheme.colorScheme.outline)
+        AppIcon(
+            icon = AppIconType.ChevronRight,
+            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.outline
+        )
     }
 }
 
@@ -747,6 +740,7 @@ private fun ActionDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(start = 50.dp)
             .height(1.dp)
             .background(LocalSemanticColors.current.hairline)
     )

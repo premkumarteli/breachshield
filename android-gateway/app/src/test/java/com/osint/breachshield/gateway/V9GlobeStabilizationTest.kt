@@ -1,7 +1,11 @@
 package com.osint.breachshield.gateway
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.osint.breachshield.gateway.ui.navigation.NavRoutes
+import com.osint.breachshield.gateway.ui.theme.BreachRadii
+import com.osint.breachshield.gateway.ui.theme.BreachSpacing
+import com.osint.breachshield.gateway.ui.theme.CyberTypography
 import com.osint.breachshield.gateway.ui.theme.LiquidGlassColorScheme
 import com.osint.breachshield.gateway.ui.theme.PearlColorScheme
 import com.osint.breachshield.gateway.util.NetworkErrorParser
@@ -14,8 +18,18 @@ import org.junit.Test
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import kotlin.math.max
+import kotlin.math.min
 
 class V9GlobeStabilizationTest {
+
+    private fun wcagContrast(fg: Color, bg: Color): Double {
+        val l1 = fg.luminance().toDouble()
+        val l2 = bg.luminance().toDouble()
+        val lighter = max(l1, l2)
+        val darker = min(l1, l2)
+        return (lighter + 0.05) / (darker + 0.05)
+    }
 
     @Test
     fun navRoutesAreUniqueAndValid() {
@@ -40,16 +54,34 @@ class V9GlobeStabilizationTest {
     }
 
     @Test
-    fun obsidianAndPearlThemesHaveReadableContrast() {
-        assertTrue(LiquidGlassColorScheme.background.luminance() < 0.05f)
-        assertTrue(LiquidGlassColorScheme.onSurface.luminance() > 0.70f)
+    fun obsidianAndPearlThemesMeetWcagAaContrast() {
+        // Dark theme (Obsidian)
+        assertTrue(wcagContrast(LiquidGlassColorScheme.onBackground, LiquidGlassColorScheme.background) >= 4.5)
+        assertTrue(wcagContrast(LiquidGlassColorScheme.onSurface, LiquidGlassColorScheme.surface) >= 4.5)
+        assertTrue(wcagContrast(LiquidGlassColorScheme.onSurfaceVariant, LiquidGlassColorScheme.surface) >= 4.5)
+        assertTrue(wcagContrast(LiquidGlassColorScheme.outline, LiquidGlassColorScheme.surface) >= 4.5)
 
-        assertTrue(PearlColorScheme.background.luminance() > 0.75f)
-        assertTrue(PearlColorScheme.surface.luminance() > 0.90f)
-        assertTrue(PearlColorScheme.onSurface.luminance() < 0.05f)
+        // Light theme (Pearl)
+        assertTrue(wcagContrast(PearlColorScheme.onBackground, PearlColorScheme.background) >= 4.5)
+        assertTrue(wcagContrast(PearlColorScheme.onSurface, PearlColorScheme.surface) >= 4.5)
+        assertTrue(wcagContrast(PearlColorScheme.onSurfaceVariant, PearlColorScheme.surface) >= 4.5)
+        assertTrue(wcagContrast(PearlColorScheme.outline, PearlColorScheme.surface) >= 4.5)
 
         assertNotEquals(LiquidGlassColorScheme.background, PearlColorScheme.background)
         assertNotEquals(LiquidGlassColorScheme.onSurface, PearlColorScheme.onSurface)
+    }
+
+    @Test
+    fun designSystemSpacingRadiiAndTypographyAreConsistent() {
+        assertEquals(0f, BreachSpacing.xs.value % 4f, 0.01f)
+        assertEquals(0f, BreachSpacing.md.value % 8f, 0.01f)
+        assertEquals(0f, BreachSpacing.lg.value % 8f, 0.01f)
+        assertEquals(0f, BreachSpacing.xl.value % 8f, 0.01f)
+        assertTrue(BreachSpacing.minTouchTarget.value >= 48f)
+
+        assertTrue(BreachRadii.sm < BreachRadii.md && BreachRadii.md < BreachRadii.lg)
+        assertTrue(CyberTypography.displayLarge.fontSize.value >= 28f)
+        assertTrue(CyberTypography.labelSmall.fontSize.value >= 11f)
     }
 
     @Test

@@ -20,9 +20,13 @@ import com.osint.breachshield.gateway.data.db.SmsLog
 import com.osint.breachshield.gateway.data.ws.ConnectionStatus
 import com.osint.breachshield.gateway.ui.components.AmbientCyberCanvas
 import com.osint.breachshield.gateway.ui.components.GlassCard
+import com.osint.breachshield.gateway.ui.components.GlassTopBar
+import com.osint.breachshield.gateway.ui.components.PanelState
+import com.osint.breachshield.gateway.ui.components.StatePanel
 import com.osint.breachshield.gateway.ui.components.StatusBadge
-import com.osint.breachshield.gateway.ui.theme.AppIcon
 import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.BreachRadii
+import com.osint.breachshield.gateway.ui.theme.BreachSpacing
 import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
 import java.text.SimpleDateFormat
 import java.util.*
@@ -51,15 +55,15 @@ fun DashboardScreen(
             onDismissRequest = { showResetDialog = false },
             title = {
                 Text(
-                    "RESET HARDWARE NODE",
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
+                    "Reset Hardware Node",
+                    style = MaterialTheme.typography.titleLarge,
                     color = semantic.critical
                 )
             },
             text = {
                 Text(
-                    "Are you sure you want to reset this hardware node registration and re-establish link to the backend?",
+                    "Reset this hardware node registration and re-establish the relay link to the backend?",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             },
@@ -70,81 +74,56 @@ fun DashboardScreen(
                         viewModel.logout()
                         onLogout?.invoke()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = semantic.critical)
+                    colors = ButtonDefaults.buttonColors(containerColor = semantic.critical),
+                    modifier = Modifier.height(BreachSpacing.minTouchTarget - 4.dp)
                 ) {
                     Text("Confirm Reset", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
+                TextButton(
+                    onClick = { showResetDialog = false },
+                    modifier = Modifier.height(BreachSpacing.minTouchTarget)
+                ) {
                     Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(BreachRadii.lg)
         )
     }
 
-    AmbientCyberCanvas(includeHazeSource = false) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "HARDWARE",
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = FontWeight.Black,
-                                fontSize = 17.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                letterSpacing = 1.sp
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                "RELAY CONSOLE",
-                                fontFamily = FontFamily.SansSerif,
-                                fontWeight = FontWeight.Light,
-                                fontSize = 17.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                letterSpacing = 1.sp
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        if (onBack != null) {
-                            IconButton(onClick = onBack) {
-                                AppIcon(AppIconType.ArrowLeft, Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    },
-                    actions = {
-                        Button(
-                            onClick = { showResetDialog = true },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = semantic.critical.copy(alpha = 0.12f),
-                                contentColor = semantic.critical
-                            ),
-                            border = BorderStroke(1.dp, semantic.critical.copy(alpha = 0.4f)),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Text("RESET", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.85f)
-                    )
-                )
-            },
-            containerColor = Color.Transparent
-        ) { padding ->
+    AmbientCyberCanvas(showRidgeRelief = true) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            GlassTopBar(
+                eyebrow = "HARDWARE DAEMON",
+                title = "Relay Console",
+                onBack = onBack,
+                trailingActions = {
+                    Button(
+                        onClick = { showResetDialog = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = semantic.critical.copy(alpha = 0.12f),
+                            contentColor = semantic.critical
+                        ),
+                        border = BorderStroke(1.dp, semantic.critical.copy(alpha = 0.4f)),
+                        shape = RoundedCornerShape(BreachRadii.sm),
+                        modifier = Modifier.height(40.dp),
+                        contentPadding = PaddingValues(horizontal = BreachSpacing.sm)
+                    ) {
+                        Text("RESET", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    }
+                }
+            )
+
             LazyColumn(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 40.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = BreachSpacing.md),
+                contentPadding = PaddingValues(top = BreachSpacing.sm, bottom = BreachSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(BreachSpacing.md)
             ) {
                 item {
                     StatusCard(
@@ -167,23 +146,18 @@ fun DashboardScreen(
                     ) {
                         Text(
                             text = "INBOUND TELEMETRY STREAM",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            letterSpacing = 1.sp
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
                         )
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             Text(
                                 text = "${recentLogs.size} EVENTS",
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                modifier = Modifier.padding(horizontal = BreachSpacing.xs, vertical = 4.dp)
                             )
                         }
                     }
@@ -191,29 +165,12 @@ fun DashboardScreen(
 
                 if (recentLogs.isEmpty()) {
                     item {
-                        GlassCard(modifier = Modifier.fillMaxWidth()) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = "ACTIVE RELAY STANDBY",
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.Bold,
-                                    color = semantic.success,
-                                    fontSize = 13.sp
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "Physical device is listening for OTP SMS commands dispatched from BreachShield backend via WebSocket channel...",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.outline,
-                                    lineHeight = 18.sp
-                                )
-                            }
-                        }
+                        StatePanel(
+                            state = PanelState.STANDBY,
+                            title = "Active relay standby",
+                            message = "Physical device is listening for OTP SMS commands dispatched from BreachShield backend via WebSocket channel.",
+                            icon = AppIconType.SimCard
+                        )
                     }
                 } else {
                     items(recentLogs) { log ->
@@ -245,34 +202,31 @@ fun StatusCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(end = BreachSpacing.xs)) {
                 Text(
                     text = "HARDWARE NODE STATUS",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = if (status == ConnectionStatus.CONNECTED) "WebSocket Channel Active" else "Re-establishing Relay Link",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
             StatusBadge(status = statusText)
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(BreachSpacing.sm))
         HorizontalDivider(color = semantic.hairline)
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(BreachSpacing.sm))
 
         TelemetryRow("NODE ID", deviceId)
         Spacer(modifier = Modifier.height(6.dp))
         TelemetryRow("SERVER", serverUrl)
 
         if (status != ConnectionStatus.CONNECTED) {
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(BreachSpacing.sm))
             Button(
                 onClick = onReconnect,
                 colors = ButtonDefaults.buttonColors(
@@ -280,13 +234,15 @@ fun StatusCard(
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.fillMaxWidth()
+                shape = RoundedCornerShape(BreachRadii.sm),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(BreachSpacing.minTouchTarget)
             ) {
                 Text(
-                    text = "TAP TO CONNECT / RETRY LINK",
+                    text = "Tap to Connect / Retry Link",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    fontSize = 13.sp
                 )
             }
         }
@@ -302,14 +258,12 @@ fun TelemetryRow(label: String, value: String) {
     ) {
         Text(
             text = label,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline
         )
         Text(
             text = value,
-            fontSize = 11.sp,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Medium
         )
@@ -324,7 +278,7 @@ fun StatsGrid(sent: Int, failed: Int) {
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(BreachSpacing.sm)
     ) {
         StatBox("DISPATCHED", "$sent", semantic.success, Modifier.weight(1f))
         StatBox("FAILED", "$failed", if (failed > 0) semantic.critical else MaterialTheme.colorScheme.outline, Modifier.weight(1f))
@@ -341,13 +295,10 @@ fun StatBox(label: String, value: String, accentColor: Color, modifier: Modifier
         ) {
             Text(
                 text = label,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                letterSpacing = 0.5.sp
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(BreachSpacing.xxs))
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleLarge.merge(TextStyle(fontFeatureSettings = "tnum")),
@@ -369,17 +320,16 @@ fun SmsLogItem(log: SmsLog) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(end = BreachSpacing.xs)) {
                 Text(
                     text = "TARGET: ${log.phoneNumber}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = log.message,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2
                 )
@@ -389,8 +339,7 @@ fun SmsLogItem(log: SmsLog) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = time,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
             }

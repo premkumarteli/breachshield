@@ -13,13 +13,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.osint.breachshield.gateway.ui.theme.BreachRadii
+import com.osint.breachshield.gateway.ui.theme.BreachSpacing
 import com.osint.breachshield.gateway.ui.theme.liquidGlass
 import com.osint.breachshield.gateway.ui.theme.tactilePress
 
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(23.dp),
+    shape: Shape = RoundedCornerShape(BreachRadii.lg),
     backgroundColor: Color = Color.Unspecified,
     borderColor: Color? = null,
     borderBrush: Brush? = null,
@@ -27,7 +29,7 @@ fun GlassCard(
     elevation: Dp = 0.dp,
     hasSheen: Boolean = true,
     useLiveBlur: Boolean = true,
-    padding: PaddingValues = PaddingValues(17.dp),
+    padding: PaddingValues = PaddingValues(BreachSpacing.md),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {

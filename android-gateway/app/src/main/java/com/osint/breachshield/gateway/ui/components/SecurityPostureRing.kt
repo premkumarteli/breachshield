@@ -1,14 +1,15 @@
 package com.osint.breachshield.gateway.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
@@ -40,7 +40,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.osint.breachshield.gateway.ui.theme.AppIcon
 import com.osint.breachshield.gateway.ui.theme.AppIconType
+import com.osint.breachshield.gateway.ui.theme.BreachMotion
+import com.osint.breachshield.gateway.ui.theme.BreachRadii
+import com.osint.breachshield.gateway.ui.theme.BreachSpacing
+import com.osint.breachshield.gateway.ui.theme.LocalReducedMotion
 import com.osint.breachshield.gateway.ui.theme.LocalSemanticColors
+import com.osint.breachshield.gateway.ui.theme.tactilePress
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -53,7 +58,7 @@ enum class PostureState {
 
 /**
  * Animated 270-degree Tactical Security Posture Ring hero card.
- * Displays real server-reported operational posture without inventing synthetic scores.
+ * Displays real server-reported operational posture plus a primary action trigger.
  */
 @Composable
 fun SecurityPostureHeroCard(
@@ -63,9 +68,12 @@ fun SecurityPostureHeroCard(
     badgeText: String,
     ringFraction: Float?,
     centerLabel: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    primaryActionLabel: String? = null,
+    onPrimaryAction: (() -> Unit)? = null
 ) {
     val semantic = LocalSemanticColors.current
+    val reducedMotion = LocalReducedMotion.current
     val tone = when (postureState) {
         PostureState.OPERATIONAL -> semantic.success
         PostureState.ATTENTION -> semantic.warning
@@ -76,35 +84,40 @@ fun SecurityPostureHeroCard(
     val targetFraction = (ringFraction ?: 0.14f).coerceIn(0.08f, 1f)
     val animatedSweep by animateFloatAsState(
         targetValue = targetFraction * 270f,
-        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+        animationSpec = if (reducedMotion) snap() else tween(durationMillis = 820, easing = BreachMotion.StandardEasing),
         label = "postureSweep"
     )
 
-    val infiniteTransition = rememberInfiniteTransition(label = "posturePulse")
-    val pulse by infiniteTransition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.75f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "postureGlowAlpha"
-    )
+    val pulse: Float = if (reducedMotion || postureState != PostureState.OPERATIONAL) {
+        0.35f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "posturePulse")
+        val p by infiniteTransition.animateFloat(
+            initialValue = 0.20f,
+            targetValue = 0.65f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2200, easing = BreachMotion.StandardEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "postureGlowAlpha"
+        )
+        p
+    }
 
     GlassCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        borderColor = if (postureState == PostureState.AWAITING) null else tone.copy(alpha = 0.45f)
+        shape = RoundedCornerShape(BreachRadii.lg),
+        borderColor = if (postureState == PostureState.AWAITING) null else tone.copy(alpha = 0.42f)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 14.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(end = BreachSpacing.sm)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(BreachSpacing.xs)
                 ) {
                     Box(
                         modifier = Modifier
@@ -115,47 +128,66 @@ fun SecurityPostureHeroCard(
                     Text(
                         text = badgeText.uppercase(),
                         color = tone,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 0.8.sp
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(BreachSpacing.xs))
 
                 Text(
                     text = statusTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 25.sp
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(BreachSpacing.xxs))
                 Text(
                     text = statusSubtitle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                if (primaryActionLabel != null && onPrimaryAction != null) {
+                    Spacer(modifier = Modifier.height(BreachSpacing.sm))
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(BreachRadii.sm))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                            .border(1.dp, semantic.hairline, RoundedCornerShape(BreachRadii.sm))
+                            .tactilePress(onClick = onPrimaryAction)
+                            .padding(horizontal = BreachSpacing.sm, vertical = BreachSpacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = primaryActionLabel,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        AppIcon(
+                            icon = AppIconType.ChevronRight,
+                            modifier = Modifier.size(14.dp),
+                            tint = tone
+                        )
+                    }
+                }
             }
 
             // 270-degree Tactical Gauge
             val outlineColor = MaterialTheme.colorScheme.outline
             Box(
-                modifier = Modifier.size(96.dp),
+                modifier = Modifier.size(92.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val strokePx = 7.dp.toPx()
+                    val strokePx = 6.5.dp.toPx()
                     val inset = strokePx / 2f + 4.dp.toPx()
                     val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
                     val topLeft = Offset(inset, inset)
                     val startAngle = 135f
 
-                    // Track
                     drawArc(
-                        color = tone.copy(alpha = 0.14f),
+                        color = tone.copy(alpha = 0.15f),
                         startAngle = startAngle,
                         sweepAngle = 270f,
                         useCenter = false,
@@ -164,7 +196,6 @@ fun SecurityPostureHeroCard(
                         style = Stroke(width = strokePx, cap = StrokeCap.Round)
                     )
 
-                    // Segmented outer ticks
                     val center = Offset(size.width / 2f, size.height / 2f)
                     val tickOuter = size.minDimension / 2f
                     val tickInner = tickOuter - 3.dp.toPx()
@@ -173,7 +204,7 @@ fun SecurityPostureHeroCard(
                         val rad = Math.toRadians(deg.toDouble())
                         val active = (step / 12f) * 270f <= animatedSweep
                         drawLine(
-                            color = (if (active) tone else outlineColor).copy(alpha = if (active) 0.65f else 0.20f),
+                            color = (if (active) tone else outlineColor).copy(alpha = if (active) 0.65f else 0.22f),
                             start = Offset(
                                 center.x + (cos(rad) * tickInner).toFloat(),
                                 center.y + (sin(rad) * tickInner).toFloat()
@@ -182,16 +213,15 @@ fun SecurityPostureHeroCard(
                                 center.x + (cos(rad) * tickOuter).toFloat(),
                                 center.y + (sin(rad) * tickOuter).toFloat()
                             ),
-                            strokeWidth = 1.3.dp.toPx(),
+                            strokeWidth = 1.25.dp.toPx(),
                             cap = StrokeCap.Round
                         )
                     }
 
-                    // Active gradient sweep
                     drawArc(
                         brush = Brush.sweepGradient(
                             colors = listOf(
-                                tone.copy(alpha = 0.65f),
+                                tone.copy(alpha = 0.60f),
                                 semantic.accentCyan,
                                 tone
                             )
@@ -204,7 +234,6 @@ fun SecurityPostureHeroCard(
                         style = Stroke(width = strokePx, cap = StrokeCap.Round)
                     )
 
-                    // Inner glow halo
                     if (postureState == PostureState.OPERATIONAL) {
                         drawCircle(
                             color = tone.copy(alpha = pulse * 0.14f),
@@ -221,14 +250,14 @@ fun SecurityPostureHeroCard(
                             PostureState.DEGRADED, PostureState.ATTENTION -> AppIconType.ShieldLock
                             PostureState.AWAITING -> AppIconType.Shield
                         },
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(19.dp),
                         tint = tone
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = centerLabel,
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     )
