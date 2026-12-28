@@ -25,8 +25,8 @@ fun GlassCard(
     borderBrush: Brush? = null,
     borderWidth: Dp = 1.dp,
     elevation: Dp = 0.dp,
-    hasSheen: Boolean = false,
-    useLiveBlur: Boolean = false,
+    hasSheen: Boolean = true,
+    useLiveBlur: Boolean = true,
     padding: PaddingValues = PaddingValues(17.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit

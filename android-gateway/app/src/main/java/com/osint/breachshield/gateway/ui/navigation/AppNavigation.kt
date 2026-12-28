@@ -31,6 +31,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
+import com.osint.breachshield.gateway.ui.theme.chromeHazeSource
 import com.osint.breachshield.gateway.ui.auth.AdminLoginScreen
 import com.osint.breachshield.gateway.ui.components.FloatingBottomBar
 import com.osint.breachshield.gateway.ui.components.ShieldAssistant
@@ -79,7 +80,9 @@ fun AppNavigation(
                 startDestination = NavRoutes.INTRO,
                 enterTransition = { fadeIn(tween(240)) },
                 exitTransition = { fadeOut(tween(200)) },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .chromeHazeSource()
             ) {
                 composable(NavRoutes.INTRO) {
                     IntroSplashScreen(

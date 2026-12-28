@@ -30,47 +30,68 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 
+/** Root chrome HazeState blurring scrolling pages + backdrop under the floating dock & FAB. */
 val LocalHazeState = compositionLocalOf<HazeState?> { null }
+
+/** Spatial backdrop HazeState blurring only the background canvas under content GlassCards. */
+val LocalBackdropHazeState = compositionLocalOf<HazeState?> { null }
 
 val LiquidGlassSpecularBorder = Brush.verticalGradient(
     colors = listOf(
-        Color.White.copy(alpha = 0.24f),
-        Color.White.copy(alpha = 0.06f),
-        Color(0xFFDCE0E4).copy(alpha = 0.14f)
+        Color.White.copy(alpha = 0.36f),
+        Color.White.copy(alpha = 0.08f),
+        Color.White.copy(alpha = 0.16f)
     )
 )
 
 /**
- * Marks a container (backdrop + scrollable content) as the live source for Haze blur layers.
+ * Marks a backdrop canvas (spatial relief) as the live blur source for content GlassCards.
  */
 fun Modifier.hazeBackdropSource(): Modifier = composed {
-    val hazeState = LocalHazeState.current
-    if (hazeState != null) {
-        this.hazeSource(state = hazeState)
+    val backdropHaze = LocalBackdropHazeState.current ?: LocalHazeState.current
+    if (backdropHaze != null) {
+        this.hazeSource(state = backdropHaze)
     } else {
         this
     }
 }
 
 /**
- * Tactical Glass material:
- * - Uses live Haze backdrop blurring when a HazeState is active in the composition tree
- *   (with Haze's built-in fallback tint on older Android API levels).
- * - Preserves crisp 1px specular border hairlines and theme-adaptive contrast.
+ * Marks the scrolling NavHost viewport as the live blur source for FloatingBottomBar & ShieldAssistant.
+ */
+fun Modifier.chromeHazeSource(): Modifier = composed {
+    val chromeHaze = LocalHazeState.current
+    if (chromeHaze != null) {
+        this.hazeSource(state = chromeHaze)
+    } else {
+        this
+    }
+}
+
+/**
+ * True Dual-Layer Liquid Glass material using Haze:
+ * - Content cards sample LocalBackdropHazeState so they blur the monochrome spatial backdrop behind them.
+ * - Floating dock/FAB/controls sample LocalHazeState (chrome) so they blur scrolling cards & charts beneath them.
+ * - Zero shadowElevation so hardware drop shadows never bleed through translucent glass.
  */
 fun Modifier.liquidGlass(
     shape: Shape = RoundedCornerShape(23.dp),
     fillColor: Color = Color.Unspecified,
     borderBrush: Brush? = null,
     borderWidth: Dp = 1.dp,
-    elevation: Dp = 0.dp,
-    hasSheen: Boolean = false,
-    useLiveBlur: Boolean = false,
-    blurRadius: Dp = 26.dp
+    @Suppress("UNUSED_PARAMETER") elevation: Dp = 0.dp,
+    hasSheen: Boolean = true,
+    useLiveBlur: Boolean = true,
+    useChromeBlur: Boolean = false,
+    blurRadius: Dp = 22.dp
 ): Modifier = composed {
     val darkTheme = LocalDarkTheme.current
     val semantic = LocalSemanticColors.current
-    val hazeState = LocalHazeState.current
+    val hazeState = if (useChromeBlur) {
+        LocalHazeState.current
+    } else {
+        LocalBackdropHazeState.current ?: LocalHazeState.current
+    }
 
     val resolvedFill = if (fillColor == Color.Unspecified) {
         semantic.glassFill
@@ -79,8 +100,8 @@ fun Modifier.liquidGlass(
     }
     val resolvedBorder = borderBrush ?: Brush.verticalGradient(
         colors = listOf(
-            if (useLiveBlur) semantic.glassBorderTop else semantic.hairline,
-            if (useLiveBlur) semantic.glassBorderBottom else semantic.hairline
+            semantic.glassBorderTop,
+            semantic.glassBorderBottom
         )
     )
 
@@ -90,8 +111,8 @@ fun Modifier.liquidGlass(
                 backgroundColor = resolvedFill,
                 tint = HazeTint(semantic.glassBlurTint),
                 blurRadius = blurRadius,
-                noiseFactor = if (darkTheme) 0.025f else 0.01f,
-                fallbackTint = HazeTint(resolvedFill.copy(alpha = 0.90f))
+                noiseFactor = if (darkTheme) 0.03f else 0.015f,
+                fallbackTint = HazeTint(resolvedFill.copy(alpha = (resolvedFill.alpha + 0.30f).coerceAtMost(0.92f)))
             )
         }
         Modifier.hazeEffect(state = hazeState, style = style)
@@ -105,12 +126,12 @@ fun Modifier.liquidGlass(
         .then(
             if (hasSheen) {
                 Modifier.background(
-                    Brush.radialGradient(
+                    Brush.linearGradient(
                         colors = listOf(
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = if (darkTheme) 0.03f else 0.02f),
-                            Color.Transparent
-                        ),
-                        radius = 480f
+                            Color.White.copy(alpha = if (darkTheme) 0.08f else 0.34f),
+                            Color.Transparent,
+                            Color.White.copy(alpha = if (darkTheme) 0.025f else 0.12f)
+                        )
                     )
                 )
             } else {
@@ -146,14 +167,13 @@ fun Modifier.tactilePress(
             scaleY = scale
         }
         .clickable(
-            enabled = enabled,
             interactionSource = interactionSource,
             indication = null,
-            onClick = {
-                if (hapticFeedback) {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                }
-                onClick()
+            enabled = enabled
+        ) {
+            if (hapticFeedback) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             }
-        )
+            onClick()
+        }
 }

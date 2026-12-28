@@ -186,7 +186,7 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = false, useLiveBlur = true)
+                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = true, useLiveBlur = true)
                             .semantics { contentDescription = "Scan server QR or connect on Wi-Fi" }
                             .tactilePress { showQrConnect = true },
                         contentAlignment = Alignment.Center
@@ -200,7 +200,7 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = false, useLiveBlur = true)
+                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = true, useLiveBlur = true)
                             .semantics { contentDescription = "Refresh server overview" }
                             .tactilePress(enabled = !isRefreshing) { viewModel.fetchOverview() },
                         contentAlignment = Alignment.Center
@@ -225,7 +225,7 @@ fun HomeScreen(
                                     )
                                 )
                             }
-                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = false, useLiveBlur = true)
+                            .liquidGlass(shape = CircleShape, elevation = 0.dp, hasSheen = true, useLiveBlur = true)
                             .semantics {
                                 contentDescription = if (darkTheme) "Switch to Pearl light theme" else "Switch to Obsidian dark theme"
                             }
@@ -353,8 +353,7 @@ fun HomeScreen(
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         padding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
-                        elevation = 0.dp,
-                        hasSheen = false
+                        elevation = 0.dp
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -422,6 +421,10 @@ fun HomeScreen(
                     )
                     BezierActivityCard(
                         values = overview?.activitySparkline.orEmpty(),
+                        deliveredValues = overview?.deliveredSparkline.orEmpty(),
+                        failedValues = overview?.failedSparkline.orEmpty(),
+                        labels = overview?.sparklineLabels.orEmpty(),
+                        windowLabel = overview?.sparklineWindow,
                         successRate = metrics?.smsSuccessRate
                     )
                 }
@@ -433,8 +436,7 @@ fun HomeScreen(
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                        elevation = 0.dp,
-                        hasSheen = false
+                        elevation = 0.dp
                     ) {
                         WorkspaceAction(
                             icon = AppIconType.Users,
@@ -524,18 +526,24 @@ private fun MetricDivider() {
 @Composable
 private fun BezierActivityCard(
     values: List<Int>,
+    deliveredValues: List<Int>,
+    failedValues: List<Int>,
+    labels: List<String>,
+    windowLabel: String?,
     successRate: String?
 ) {
     val semantic = LocalSemanticColors.current
     val surfaceColor = MaterialTheme.colorScheme.surface
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
     val doubleValues = remember(values) { values.map { it.toDouble() } }
+    val deliveredDoubles = remember(deliveredValues) { deliveredValues.map { it.toDouble() } }
+    val hasFailed = remember(failedValues) { failedValues.any { it > 0 } }
+    val peakValue = remember(values) { maxOf(1.0, (values.maxOrNull() ?: 1).toDouble() * 1.15) }
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
         padding = PaddingValues(16.dp),
-        elevation = 0.dp,
-        hasSheen = false
+        elevation = 0.dp
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -544,7 +552,11 @@ private fun BezierActivityCard(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("Relay curve", color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text("Recent activity intervals", color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
+                Text(
+                    text = windowLabel ?: "Recent activity intervals",
+                    color = MaterialTheme.colorScheme.outline,
+                    fontSize = 10.sp
+                )
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
@@ -558,7 +570,23 @@ private fun BezierActivityCard(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        if (values.any { it > 0 }) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LegendChip(color = onSurfaceColor, label = "Total (${values.sum()})")
+                if (deliveredValues.isNotEmpty()) {
+                    LegendChip(color = semantic.success, label = "Delivered (${deliveredValues.sum()})")
+                }
+                if (hasFailed) {
+                    LegendChip(color = semantic.critical, label = "Failed (${failedValues.sum()})")
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
 
         if (values.isEmpty()) {
             Text(
@@ -569,41 +597,68 @@ private fun BezierActivityCard(
             )
         } else if (values.all { it <= 0 }) {
             Text(
-                text = "No SMS activity was recorded in this interval.",
+                text = "No SMS activity was recorded in the last 24h.",
                 color = MaterialTheme.colorScheme.outline,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 18.dp)
             )
         } else {
             val chartPoints = if (doubleValues.size == 1) listOf(0.0, doubleValues.first()) else doubleValues
-    val chartStrokeColor = onSurfaceColor
-    LineChart(
+            val deliveredPoints = if (deliveredDoubles.size == 1) listOf(0.0, deliveredDoubles.first()) else deliveredDoubles
+            val chartStrokeColor = onSurfaceColor
+            val deliveredStrokeColor = semantic.success
+            LineChart(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(126.dp),
-                data = remember(chartPoints, chartStrokeColor) {
-                    listOf(
-                        Line(
-                            label = "SMS",
-                            values = chartPoints,
-                            color = SolidColor(chartStrokeColor),
-                            firstGradientFillColor = chartStrokeColor.copy(alpha = 0.16f),
-                            secondGradientFillColor = Color.Transparent,
-                            strokeAnimationSpec = tween(900),
-                            gradientAnimationDelay = 200,
-                            drawStyle = DrawStyle.Stroke(width = 2.2.dp),
-                            dotProperties = DotProperties(
-                                enabled = true,
-                                radius = 3.dp,
+                    .height(132.dp),
+                data = remember(chartPoints, deliveredPoints, chartStrokeColor, deliveredStrokeColor) {
+                    buildList {
+                        add(
+                            Line(
+                                label = "Total",
+                                values = chartPoints,
                                 color = SolidColor(chartStrokeColor),
-                                strokeWidth = 1.5.dp,
-                                strokeColor = SolidColor(surfaceColor)
+                                firstGradientFillColor = chartStrokeColor.copy(alpha = 0.16f),
+                                secondGradientFillColor = Color.Transparent,
+                                strokeAnimationSpec = tween(900),
+                                gradientAnimationDelay = 200,
+                                drawStyle = DrawStyle.Stroke(width = 2.2.dp),
+                                dotProperties = DotProperties(
+                                    enabled = true,
+                                    radius = 3.dp,
+                                    color = SolidColor(chartStrokeColor),
+                                    strokeWidth = 1.5.dp,
+                                    strokeColor = SolidColor(surfaceColor)
+                                )
                             )
                         )
-                    )
+                        if (deliveredPoints.size == chartPoints.size && deliveredPoints.any { it > 0.0 }) {
+                            add(
+                                Line(
+                                    label = "Delivered",
+                                    values = deliveredPoints,
+                                    color = SolidColor(deliveredStrokeColor),
+                                    firstGradientFillColor = deliveredStrokeColor.copy(alpha = 0.10f),
+                                    secondGradientFillColor = Color.Transparent,
+                                    strokeAnimationSpec = tween(950),
+                                    gradientAnimationDelay = 260,
+                                    drawStyle = DrawStyle.Stroke(width = 1.8.dp),
+                                    dotProperties = DotProperties(
+                                        enabled = true,
+                                        radius = 2.4.dp,
+                                        color = SolidColor(deliveredStrokeColor),
+                                        strokeWidth = 1.2.dp,
+                                        strokeColor = SolidColor(surfaceColor)
+                                    )
+                                )
+                            )
+                        }
+                    }
                 },
+                minValue = 0.0,
+                maxValue = peakValue,
                 curvedEdges = true,
-                animationMode = AnimationMode.Together(delayBuilder = { it * 80L }),
+                animationMode = AnimationMode.Together(delayBuilder = { it * 70L }),
                 gridProperties = GridProperties(enabled = false),
                 dividerProperties = DividerProperties(enabled = false),
                 indicatorProperties = HorizontalIndicatorProperties(enabled = false),
@@ -619,10 +674,37 @@ private fun BezierActivityCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Earlier", color = MaterialTheme.colorScheme.outline, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
-                Text("Most recent", color = MaterialTheme.colorScheme.outline, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                val startLabel = labels.firstOrNull() ?: "Earlier"
+                val midLabel = if (labels.size >= 3) labels[labels.size / 2] else null
+                val endLabel = labels.lastOrNull() ?: "Now"
+                Text(startLabel, color = MaterialTheme.colorScheme.outline, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                if (midLabel != null) {
+                    Text(midLabel, color = MaterialTheme.colorScheme.outline, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                }
+                Text(endLabel, color = MaterialTheme.colorScheme.outline, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
             }
         }
+    }
+}
+
+@Composable
+private fun LegendChip(color: Color, label: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 9.sp,
+            fontFamily = FontFamily.Monospace
+        )
     }
 }
 

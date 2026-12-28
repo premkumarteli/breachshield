@@ -84,9 +84,10 @@ fun FloatingBottomBar(
                 .liquidGlass(
                     shape = RoundedCornerShape(30.dp),
                     elevation = 10.dp,
-                    hasSheen = false,
+                    hasSheen = true,
                     useLiveBlur = true,
-                    blurRadius = 30.dp
+                    useChromeBlur = true,
+                    blurRadius = 28.dp
                 )
                 .padding(5.dp)
         ) {

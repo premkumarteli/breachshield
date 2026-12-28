@@ -298,5 +298,43 @@ describe('BreachShield Admin Control API Test Suite', () => {
       assert.equal(data.settings.heartbeatIntervalSec, 15);
       assert.equal(data.settings.enableTelegramScraper, true);
     });
+
+    it('4.6: GET /api/admin/overview builds real SMS sparkline buckets & Shield Copilot answers from live state', async () => {
+      const ovRes = await fetch(`${baseUrl}/api/admin/overview`, {
+        headers: { Authorization: `Bearer ${adminToken}` }
+      });
+      assert.equal(ovRes.status, 200);
+      const ovData = await ovRes.json();
+      assert.ok(Array.isArray(ovData.data.activitySparkline));
+      assert.ok(ovData.data.activitySparkline.some(v => v > 0));
+      assert.ok(Array.isArray(ovData.data.sparklineLabels));
+      assert.ok(ovData.data.sparklineWindow);
+
+      const chatRes = await fetch(`${baseUrl}/api/admin/assistant/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`
+        },
+        body: JSON.stringify({ message: 'Give me SMS relay status and alert summary' })
+      });
+      assert.equal(chatRes.status, 200);
+      const chatData = await chatRes.json();
+      assert.equal(chatData.success, true);
+      assert.ok(chatData.reply.includes('SMS'));
+      assert.ok(chatData.modelUsed);
+
+      const execRes = await fetch(`${baseUrl}/api/admin/assistant/execute`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`
+        },
+        body: JSON.stringify({ actionType: 'SYNC_BREACHES' })
+      });
+      assert.equal(execRes.status, 200);
+      const execData = await execRes.json();
+      assert.equal(execData.success, true);
+    });
   });
 });

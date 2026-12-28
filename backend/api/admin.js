@@ -29,8 +29,9 @@ const {
   getAlerts 
 } = require('../services/auditService');
 const { activeSockets } = require('../gateway/gatewayWs');
-const { memoryDevices, memoryLogs } = require('../gateway/controllers/gatewayController');
+const { memoryDevices, getUnifiedSmsEvents } = require('../gateway/controllers/gatewayController');
 const { generatePairingQrData, getDefaultServerUrl } = require('../services/pairingService');
+const { askShieldCopilot, executeCopilotAction } = require('../services/shieldCopilotService');
 
 const router = express.Router();
 
@@ -48,21 +49,71 @@ function maskPhone(phone) {
   return clean.slice(0, 2) + '••••' + clean.slice(-2);
 }
 
-// Helper: Compute real bucketed SMS dispatch counts over the last 8 three-hour intervals (no fake data)
-function buildRealActivitySparkline(logsList = [], now = Date.now()) {
-  if (!Array.isArray(logsList) || logsList.length === 0) return [];
-  const bucketsCount = 8;
-  const bucketMs = 3 * 60 * 60 * 1000;
-  const windowStart = now - bucketsCount * bucketMs;
-  const counts = new Array(bucketsCount).fill(0);
-
-  for (const log of logsList) {
-    const ts = log.timestamp ? new Date(log.timestamp).getTime() : NaN;
-    if (!Number.isFinite(ts) || ts < windowStart) continue;
-    const idx = Math.min(bucketsCount - 1, Math.max(0, Math.floor((ts - windowStart) / bucketMs)));
-    counts[idx] += 1;
+// Helper: Build real adaptive 12-bucket SMS time series from actual job/log events (zero synthetic values)
+function buildRealActivitySeries(events = [], now = Date.now()) {
+  if (!Array.isArray(events) || events.length === 0) {
+    return {
+      activitySparkline: [],
+      deliveredSparkline: [],
+      failedSparkline: [],
+      sparklineLabels: [],
+      sparklineWindow: 'No recent SMS dispatches'
+    };
   }
-  return counts;
+
+  const timestamps = events
+    .map(e => (typeof e.timestamp === 'number' ? e.timestamp : new Date(e.timestamp).getTime()))
+    .filter(t => Number.isFinite(t) && t > 0);
+  const oldest = timestamps.length ? Math.min(...timestamps) : now;
+  const spanMs = Math.max(0, now - oldest);
+
+  let bucketsCount = 12;
+  let bucketMs;
+  let sparklineWindow;
+  if (spanMs <= 15 * 60 * 1000) {
+    bucketMs = 60 * 1000;
+    sparklineWindow = 'Last 12m · 1m intervals';
+  } else if (spanMs <= 2 * 60 * 60 * 1000) {
+    bucketMs = 10 * 60 * 1000;
+    sparklineWindow = 'Last 2h · 10m intervals';
+  } else {
+    bucketMs = 2 * 60 * 60 * 1000;
+    sparklineWindow = 'Last 24h · 2h intervals';
+  }
+
+  const windowStart = now - (bucketsCount - 1) * bucketMs;
+  const sent = new Array(bucketsCount).fill(0);
+  const delivered = new Array(bucketsCount).fill(0);
+  const failed = new Array(bucketsCount).fill(0);
+  const labels = [];
+
+  for (let i = 0; i < bucketsCount; i++) {
+    const t = new Date(windowStart + i * bucketMs);
+    const hh = String(t.getHours()).padStart(2, '0');
+    const mm = String(t.getMinutes()).padStart(2, '0');
+    labels.push(`${hh}:${mm}`);
+  }
+
+  for (const ev of events) {
+    const ts = typeof ev.timestamp === 'number' ? ev.timestamp : new Date(ev.timestamp).getTime();
+    if (!Number.isFinite(ts) || ts < windowStart - bucketMs) continue;
+    const idx = Math.min(bucketsCount - 1, Math.max(0, Math.floor((ts - (windowStart - bucketMs * 0.5)) / bucketMs)));
+    sent[idx] += 1;
+    const st = String(ev.status || '').toUpperCase();
+    if (st === 'DELIVERED' || st === 'SENT' || st === 'SUCCESS' || st === 'DISPATCHED') {
+      delivered[idx] += 1;
+    } else if (st === 'FAILED') {
+      failed[idx] += 1;
+    }
+  }
+
+  return {
+    activitySparkline: sent,
+    deliveredSparkline: delivered,
+    failedSparkline: failed,
+    sparklineLabels: labels,
+    sparklineWindow
+  };
 }
 
 // Helper: Resolve allowed administrative emails (default system admin, configured admin, smtp identity)
@@ -202,7 +253,7 @@ router.post('/auth/verify-otp', async (req, res) => {
 });
 
 // 3. GET /api/admin/overview (Dashboard KPI overview)
-router.get('/overview', requireAdminToken, (req, res) => {
+router.get('/overview', requireAdminToken, async (req, res) => {
   try {
     const activeUsers = getActiveSessions();
     
@@ -219,12 +270,12 @@ router.get('/overview', requireAdminToken, (req, res) => {
       }
     });
 
-    // SMS Statistics
-    const logsList = Array.isArray(memoryLogs) ? memoryLogs : [];
-    const smsTotal = logsList.length;
-    const smsDelivered = logsList.filter(l => l.status === 'DELIVERED' || l.status === 'SENT' || l.status === 'SUCCESS').length;
-    const smsFailed = logsList.filter(l => l.status === 'FAILED').length;
+    // SMS Statistics from unified DB + memory store
+    const eventsList = await getUnifiedSmsEvents(200);
+    const smsTotal = eventsList.length;
+    const smsDelivered = eventsList.filter(l => ['DELIVERED', 'SENT', 'SUCCESS', 'DISPATCHED'].includes(l.status)).length;
     const successRate = smsTotal > 0 ? ((smsDelivered / smsTotal) * 100).toFixed(1) : '100.0';
+    const series = buildRealActivitySeries(eventsList, now);
 
     // Catalog stats
     const catalogPath = path.resolve(__dirname, '..', '..', 'data', 'catalog', 'breaches.json');
@@ -261,7 +312,7 @@ router.get('/overview', requireAdminToken, (req, res) => {
           activeAlertsCount: alertsList.length,
           breachesCount: breachCount
         },
-        activitySparkline: buildRealActivitySparkline(logsList, now)
+        ...series
       }
     });
   } catch (err) {
@@ -445,19 +496,19 @@ router.post('/sms/test-send', requireAdminToken, async (req, res) => {
 });
 
 // 11. GET /api/admin/sms (SMS Telemetry & Masked Logs)
-router.get('/sms', requireAdminToken, (req, res) => {
+router.get('/sms', requireAdminToken, async (req, res) => {
   try {
-    const logsList = Array.isArray(memoryLogs) ? memoryLogs : [];
-    const smsTotal = logsList.length;
-    const smsDelivered = logsList.filter(l => l.status === 'DELIVERED' || l.status === 'SENT' || l.status === 'SUCCESS').length;
-    const smsFailed = logsList.filter(l => l.status === 'FAILED').length;
+    const eventsList = await getUnifiedSmsEvents(200);
+    const smsTotal = eventsList.length;
+    const smsDelivered = eventsList.filter(l => ['DELIVERED', 'SENT', 'SUCCESS', 'DISPATCHED'].includes(l.status)).length;
+    const smsFailed = eventsList.filter(l => l.status === 'FAILED').length;
     const successRate = smsTotal > 0 ? ((smsDelivered / smsTotal) * 100).toFixed(1) : '100.0';
 
-    const recentLogs = logsList.slice(-20).reverse().map((log, idx) => ({
+    const recentLogs = eventsList.slice(-20).reverse().map((log, idx) => ({
       requestId: log.requestId || `req_${idx}`,
-      phone: maskPhone(log.phone || log.phoneNumber),
+      phone: maskPhone(log.phone),
       status: log.status || 'SENT',
-      timestamp: log.timestamp ? new Date(log.timestamp).getTime() : Date.now(),
+      timestamp: log.timestamp || Date.now(),
       gatewayId: log.deviceId ? `Node-${log.deviceId.slice(-4)}` : 'SIM-Relay-01'
     }));
 
@@ -638,6 +689,31 @@ router.get('/pairing-qr', requireAdminToken, async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message || 'Failed to generate pairing QR' });
+  }
+});
+
+// 14. POST /api/admin/assistant/chat (Real backend SOC Copilot with live telemetry + local Ollama)
+router.post('/assistant/chat', requireAdminToken, async (req, res) => {
+  try {
+    const { message, history } = req.body || {};
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({ success: false, error: 'Message text is required.' });
+    }
+    const result = await askShieldCopilot(String(message).trim(), history);
+    return res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// 15. POST /api/admin/assistant/execute (Tier-1 Human-Approved Copilot Action Execution)
+router.post('/assistant/execute', requireAdminToken, (req, res) => {
+  try {
+    const { actionType, target } = req.body || {};
+    const outcome = executeCopilotAction(actionType, target, req.adminUser?.email || 'ADMIN');
+    return res.status(outcome.status || 200).json(outcome);
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 

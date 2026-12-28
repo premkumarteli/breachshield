@@ -100,6 +100,19 @@ interface BreachShieldApi {
         @Header("Authorization") token: String,
         @Body request: UpdateSettingsRequest
     ): SettingsResponse
+
+    // Real Shield SOC Copilot
+    @POST("/api/admin/assistant/chat")
+    suspend fun askShieldCopilot(
+        @Header("Authorization") token: String,
+        @Body request: ShieldChatRequest
+    ): ShieldChatResponse
+
+    @POST("/api/admin/assistant/execute")
+    suspend fun executeShieldAction(
+        @Header("Authorization") token: String,
+        @Body request: ShieldExecuteRequest
+    ): AdminApiResponse<Unit>
 }
 
 // ----------------- Data Models -----------------
@@ -155,7 +168,11 @@ data class AdminOverviewResponse(
 data class OverviewData(
     val systemStatus: String,
     val metrics: OverviewMetrics,
-    val activitySparkline: List<Int>? = null
+    val activitySparkline: List<Int>? = null,
+    val deliveredSparkline: List<Int>? = null,
+    val failedSparkline: List<Int>? = null,
+    val sparklineLabels: List<String>? = null,
+    val sparklineWindow: String? = null
 )
 
 data class OverviewMetrics(
@@ -368,4 +385,44 @@ data class ResolveAllResponse(
     val resolvedCount: Int = 0,
     val message: String? = null,
     val error: String? = null
+)
+
+data class ShieldChatHistoryItem(
+    val text: String,
+    val isUser: Boolean
+)
+
+data class ShieldChatRequest(
+    val message: String,
+    val history: List<ShieldChatHistoryItem> = emptyList()
+)
+
+data class ShieldTelemetrySummary(
+    val activeSessions: Int = 0,
+    val gatewaysOnline: Int = 0,
+    val gatewaysTotal: Int = 0,
+    val unresolvedAlerts: Int = 0,
+    val smsTotal: Int = 0
+)
+
+data class ShieldSuggestedAction(
+    val id: String,
+    val label: String,
+    val actionType: String,
+    val target: String? = null,
+    val riskLevel: String = "LOW"
+)
+
+data class ShieldChatResponse(
+    val success: Boolean = false,
+    val reply: String? = null,
+    val modelUsed: String? = null,
+    val telemetrySummary: ShieldTelemetrySummary? = null,
+    val suggestedActions: List<ShieldSuggestedAction> = emptyList(),
+    val error: String? = null
+)
+
+data class ShieldExecuteRequest(
+    val actionType: String,
+    val target: String? = null
 )

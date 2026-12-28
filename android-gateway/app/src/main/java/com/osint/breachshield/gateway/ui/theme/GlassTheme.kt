@@ -64,12 +64,12 @@ private val DarkSemanticColors = BreachSemanticColors(
     critical = Color(0xFFEF4444),
     accentCyan = Color(0xFF60A5FA),
     accentIndigo = Color(0xFFA78BFA),
-    hairline = Color(0x1FFFFFFF),
+    hairline = Color(0x2EFFFFFF),
     subtleFill = Color(0xFF141519),
-    glassFill = Color(0xFF0B0C0E),
-    glassBlurTint = Color(0xA6121316),
-    glassBorderTop = Color(0x33FFFFFF),
-    glassBorderBottom = Color(0x1AFFFFFF)
+    glassFill = Color(0x47121418),
+    glassBlurTint = Color(0x4216181E),
+    glassBorderTop = Color(0x4DFFFFFF),
+    glassBorderBottom = Color(0x1CFFFFFF)
 )
 
 private val LightSemanticColors = BreachSemanticColors(
@@ -78,12 +78,12 @@ private val LightSemanticColors = BreachSemanticColors(
     critical = Color(0xFFDC2626),
     accentCyan = Color(0xFF2563EB),
     accentIndigo = Color(0xFF7C3AED),
-    hairline = Color(0x14000000),
+    hairline = Color(0x1D000000),
     subtleFill = Color(0xFFECECEF),
-    glassFill = Color(0xFFFFFFFF),
-    glassBlurTint = Color(0xB8FFFFFF),
-    glassBorderTop = Color(0x22000000),
-    glassBorderBottom = Color(0x14000000)
+    glassFill = Color(0x78FFFFFF),
+    glassBlurTint = Color(0x42FFFFFF),
+    glassBorderTop = Color(0xE6FFFFFF),
+    glassBorderBottom = Color(0x22000000)
 )
 
 val LocalDarkTheme = staticCompositionLocalOf { true }

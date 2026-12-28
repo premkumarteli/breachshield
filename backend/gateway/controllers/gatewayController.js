@@ -244,8 +244,17 @@ async function queueSmsJob(phoneNumber, message, deviceId = null, customRequestI
     `;
     await db.query(insertSql, [requestId, targetDeviceId || null, phoneNumber, message]);
   } catch (dbErr) {
-    memoryJobs.set(requestId, jobRecord);
+    // Ignore DB failure; memory store remains authoritative below
   }
+  memoryJobs.set(requestId, jobRecord);
+  memoryLogs.push({
+    requestId,
+    deviceId: targetDeviceId || null,
+    phone: phoneNumber,
+    phoneNumber,
+    status: 'PENDING',
+    timestamp: jobRecord.createdAt.getTime()
+  });
 
   // Attempt real-time WebSocket dispatch if target or any phone is currently connected
   let dispatched = false;
@@ -265,6 +274,12 @@ async function queueSmsJob(phoneNumber, message, deviceId = null, customRequestI
       }
     }
   } catch (_) {}
+
+  if (dispatched) {
+    jobRecord.status = 'DISPATCHED';
+    const existingLog = memoryLogs.find(l => l.requestId === requestId);
+    if (existingLog) existingLog.status = 'DISPATCHED';
+  }
 
   return {
     success: true,
@@ -508,6 +523,54 @@ function verifyGatewayToken(req, res, next) {
   }
 }
 
+/**
+ * Returns unified SMS job/log events from MySQL (when online) merged with
+ * in-memory dispatches/callbacks, deduplicated by requestId with valid epoch ms timestamps.
+ */
+async function getUnifiedSmsEvents(limit = 200) {
+  const byId = new Map();
+  const upsertEvent = (ev) => {
+    if (!ev) return;
+    const id = ev.requestId || `ev_${byId.size}_${Date.now()}`;
+    const rawTs = ev.deliveredAt || ev.sentAt || ev.updatedAt || ev.timestamp || ev.createdAt || Date.now();
+    const tsMs = typeof rawTs === 'number' ? rawTs : new Date(rawTs).getTime();
+    const safeTs = Number.isFinite(tsMs) && tsMs > 0 ? tsMs : Date.now();
+    const prev = byId.get(id);
+    if (!prev || safeTs >= prev.timestamp) {
+      byId.set(id, {
+        requestId: id,
+        deviceId: ev.deviceId || prev?.deviceId || null,
+        phone: ev.phone || ev.phoneNumber || prev?.phone || '',
+        status: String(ev.status || prev?.status || 'SENT').toUpperCase(),
+        timestamp: safeTs
+      });
+    }
+  };
+
+  for (const job of memoryJobs.values()) upsertEvent(job);
+  for (const log of memoryLogs) upsertEvent(log);
+
+  try {
+    const rows = await db.query(
+      `SELECT request_id AS requestId, device_id AS deviceId, phone_number AS phone,
+              status, created_at AS createdAt, updated_at AS updatedAt
+       FROM sms_jobs
+       ORDER BY created_at DESC
+       LIMIT ?`,
+      [limit]
+    );
+    if (Array.isArray(rows)) {
+      for (const r of rows) upsertEvent(r);
+    }
+  } catch (_) {
+    // MySQL offline; in-memory records already populated above
+  }
+
+  return Array.from(byId.values())
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .slice(-limit);
+}
+
 module.exports = {
   registerDevice,
   pairWithCode,
@@ -517,6 +580,7 @@ module.exports = {
   updateStatus,
   getPendingJobs,
   verifyGatewayToken,
+  getUnifiedSmsEvents,
   memoryDevices,
   memoryJobs,
   memoryLogs
