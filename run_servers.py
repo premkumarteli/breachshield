@@ -49,12 +49,17 @@ RESET = '\033[0m'
 BOLD = '\033[1m'
 
 try:
+    if sys.platform == 'win32':
+        import ctypes
+        ctypes.windll.kernel32.SetConsoleOutputCP(65001)
     if hasattr(sys.stdout, 'reconfigure'):
-        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 except Exception:
     pass
 
 processes = []
+captured_qr_lock = threading.Lock()
+captured_qr_lines = []
 
 def print_banner():
     banner = f"""{CYAN}{BOLD}
@@ -123,13 +128,41 @@ def is_port_open(host, port, timeout=1.0):
         return False
 
 def stream_log(process, prefix, color):
+    capturing_qr = False
+    pending_header = None
     try:
         for line in iter(process.stdout.readline, ''):
             if not line:
                 break
-            clean_line = line.rstrip()
-            if clean_line:
-                print(f"{color}[{prefix}]{RESET} {clean_line}")
+            clean_line = line.rstrip('\r\n')
+            stripped = clean_line.strip()
+            if not stripped:
+                continue
+
+            if prefix.strip() == "NodeJS":
+                if stripped == "================================================================" and not capturing_qr:
+                    pending_header = clean_line
+                    continue
+                if pending_header is not None:
+                    if "ANDROID GATEWAY QR PAIRING" in clean_line:
+                        capturing_qr = True
+                        with captured_qr_lock:
+                            captured_qr_lines.clear()
+                            captured_qr_lines.append(pending_header)
+                            captured_qr_lines.append(clean_line)
+                        pending_header = None
+                        continue
+                    else:
+                        print(f"{color}[{prefix}]{RESET} {pending_header}")
+                        pending_header = None
+                elif capturing_qr:
+                    with captured_qr_lock:
+                        captured_qr_lines.append(clean_line)
+                    if stripped == "================================================================":
+                        capturing_qr = False
+                    continue
+
+            print(f"{color}[{prefix}]{RESET} {clean_line}")
     except Exception:
         pass
 
@@ -208,6 +241,8 @@ def main():
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
+                encoding='utf-8',
+                errors='replace',
                 bufsize=1
             )
             processes.append((p_bc, "Hardhat (8545)"))
@@ -228,6 +263,8 @@ def main():
 
     readiness_threads = []
 
+    lan_ip = get_lan_ipv4()
+
     # 1. Start Python FastAPI Live Threat Feed Service (Port 8001)
     if start_telegram:
         fastapi_cmd = [python_bin, "-m", "uvicorn", "osint_service:app", "--host", "127.0.0.1", "--port", "8001"]
@@ -238,6 +275,8 @@ def main():
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            encoding='utf-8',
+            errors='replace',
             bufsize=1
         )
         processes.append((p_fastapi, "FastAPI (8001)"))
@@ -249,6 +288,9 @@ def main():
         print(f"{CYAN}[INFO] Live Scraper is OFF (using Local k-Anonymity & 1,027-Breach Store).{RESET}")
 
     # 2. Start Node.js Express Backend (Port 5000) in parallel
+    node_env = os.environ.copy()
+    if lan_ip != "127.0.0.1" and not node_env.get("PUBLIC_SERVER_URL") and not node_env.get("LAN_HOST"):
+        node_env["LAN_HOST"] = lan_ip
     node_cmd = [node_bin, "index.js"]
     print(f"{CYAN}[2/3] Starting Node.js Express Backend on port 5000...{RESET}")
     p_node = subprocess.Popen(
@@ -257,7 +299,10 @@ def main():
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
-        bufsize=1
+        encoding='utf-8',
+        errors='replace',
+        bufsize=1,
+        env=node_env
     )
     processes.append((p_node, "Node.js (5000)"))
     threading.Thread(target=stream_log, args=(p_node, "NodeJS ", CYAN), daemon=True).start()
@@ -276,6 +321,8 @@ def main():
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
+        encoding='utf-8',
+        errors='replace',
         bufsize=1,
         env=frontend_env,
         shell=(sys.platform == 'win32')
@@ -291,9 +338,12 @@ def main():
 
     # Open Browser once everything is verified running
     elapsed_boot = time.monotonic() - launch_t0
-    lan_ip = get_lan_ipv4()
     print(f"\n{GREEN}{BOLD}>>> All systems operational in {elapsed_boot:.1f}s! Opening http://localhost:3000 in browser...{RESET}")
-    print(f"{CYAN}[ANDROID] LAN Server URL : http://{lan_ip}:5000 (auto-discovered via Wi-Fi mDNS or scan QR above){RESET}\n")
+    print(f"{CYAN}[ANDROID] LAN Server URL : http://{lan_ip}:5000 (auto-discovered via Wi-Fi mDNS or scan QR below){RESET}\n")
+    with captured_qr_lock:
+        if captured_qr_lines:
+            print("\n".join(captured_qr_lines))
+            print("")
     try:
         webbrowser.open("http://localhost:3000")
     except Exception:

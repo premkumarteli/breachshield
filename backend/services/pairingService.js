@@ -5,6 +5,8 @@
  */
 
 const os = require('os');
+const fs = require('fs');
+const path = require('path');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
 
@@ -16,7 +18,19 @@ let bonjourInstance = null;
 let publishedService = null;
 
 function isVirtualInterfaceName(name = '') {
-  return /(vethernet|wsl|hyper-v|virtual|vmware|vbox|docker|loopback|tailscale|hamachi|tun|tap)/i.test(name);
+  return /(vethernet|wsl|hyper-v|virtual|vmware|vbox|host-only|docker|loopback|tailscale|hamachi|tun|tap)/i.test(name);
+}
+
+function isVirtualMac(mac = '') {
+  const m = String(mac || '').toLowerCase();
+  return (
+    m.startsWith('0a:00:27') || // VirtualBox Host-Only
+    m.startsWith('00:15:5d') || // Hyper-V / WSL vEthernet
+    m.startsWith('00:50:56') || // VMware ESXi / Workstation
+    m.startsWith('00:0c:29') || // VMware Guest
+    m.startsWith('00:05:69') || // VMware
+    m.startsWith('02:42:')      // Docker bridge
+  );
 }
 
 /**
@@ -36,11 +50,14 @@ function getPrimaryLanIpv4() {
     for (const info of entries) {
       if (info.family !== 'IPv4' || info.internal) continue;
       let score = 0;
-      if (!isVirtualInterfaceName(ifName)) score += 50;
-      if (/(wi-?fi|wlan|en0|eth)/i.test(ifName)) score += 30;
+      if (!isVirtualInterfaceName(ifName) && !isVirtualMac(info.mac)) score += 60;
+      else score -= 80;
+      if (/(wi-?fi|wlan|en0)/i.test(ifName)) score += 40;
+      else if (/eth/i.test(ifName)) score += 20;
       if (info.address.startsWith('192.168.')) score += 20;
       else if (info.address.startsWith('10.')) score += 15;
       else if (/^172\.(1[6-9]|2\d|3[01])\./.test(info.address)) score += 10;
+      if (info.address.endsWith('.1')) score -= 15;
       candidates.push({ address: info.address, score });
     }
   }
@@ -125,11 +142,24 @@ async function printStartupPairingBanner(port) {
     const serverUrl = getDefaultServerUrl(port);
     const qr = await generatePairingQrData(serverUrl);
     const mins = Math.round((qr.expiresAt - Date.now()) / 60000);
+    let qrPngPath = null;
+    try {
+      const qrFile = path.join(__dirname, '..', 'instance', 'pairing-qr.png');
+      fs.mkdirSync(path.dirname(qrFile), { recursive: true });
+      const b64 = qr.dataUrl.replace(/^data:image\/png;base64,/, '');
+      fs.writeFileSync(qrFile, Buffer.from(b64, 'base64'));
+      qrPngPath = qrFile;
+    } catch (_) {
+      // Non-fatal if filesystem is read-only
+    }
     console.log('\n================================================================');
     console.log('  ANDROID GATEWAY QR PAIRING (Scan in BreachShield App)');
     console.log(`  Server URL   : ${qr.serverUrl}`);
     console.log(`  Pairing Code : ${qr.code} (single-use, expires in ${mins} min)`);
-    console.log('================================================================');
+    if (qrPngPath) {
+      console.log(`  QR Image     : ${qrPngPath}`);
+    }
+    console.log('----------------------------------------------------------------');
     console.log(qr.terminal);
     console.log('================================================================\n');
     return qr;
