@@ -8,6 +8,7 @@ const { consumePairingCode } = require('../../services/pairingService');
 const memoryDevices = new Map();
 const memoryJobs = new Map();
 const memoryLogs = [];
+const claimingRequestIds = new Set();
 
 async function upsertGatewayDevice(payload) {
   const {
@@ -195,97 +196,219 @@ async function getDevices(req, res) {
 }
 
 /**
- * Internal helper to queue and dispatch an SMS job without HTTP request objects.
+ * Shuffles an array copy using cryptographically unbiased randomness (Fisher-Yates).
+ */
+function shuffleRandom(items) {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+/**
+ * Resolves eligible relay device IDs in random order for load balancing across connected phones.
+ * Only connected (OPEN WebSocket) and SIM-ready devices are prioritized.
+ */
+async function pickRandomRelayCandidates(preferredDeviceId = null) {
+  if (preferredDeviceId) {
+    return [preferredDeviceId];
+  }
+
+  let openSocketIds = [];
+  try {
+    const { activeSockets } = require('../gatewayWs');
+    if (activeSockets && activeSockets.size > 0) {
+      openSocketIds = Array.from(activeSockets.entries())
+        .filter(([devId, ws]) => {
+          if (!ws || ws.readyState !== 1 /* OPEN */) return false;
+          const memDev = memoryDevices.get(devId);
+          return memDev ? memDev.simReady !== false : true;
+        })
+        .map(([devId]) => devId);
+    }
+  } catch (_) {}
+
+  if (openSocketIds.length > 0) {
+    return shuffleRandom(openSocketIds);
+  }
+
+  // No open WebSocket currently connected: return [] so the job is queued as unassigned
+  // (deviceId = null, status = 'PENDING') and the first healthy relay that connects or polls
+  // atomically claims and sends it instead of pinning it to a stale DB row.
+  return [];
+}
+
+/**
+ * Atomically claims pending SMS jobs for exactly one device so concurrent HTTP polls
+ * and WebSocket reconnect flushes never dispatch the same OTP to multiple phones.
+ */
+async function claimPendingJobsForDevice(deviceId, limit = 20) {
+  if (!deviceId) return [];
+  const claimed = [];
+  const seenIds = new Set();
+
+  // 1. Atomic in-memory claim (synchronous before awaits so concurrent ticks cannot race)
+  for (const job of memoryJobs.values()) {
+    if (claimed.length >= limit) break;
+    if (
+      !claimingRequestIds.has(job.requestId) &&
+      job.status === 'PENDING' &&
+      (!job.deviceId || job.deviceId === deviceId)
+    ) {
+      claimingRequestIds.add(job.requestId);
+      job.status = 'DISPATCHED';
+      job.deviceId = deviceId;
+      job.dispatchedAt = new Date();
+      seenIds.add(job.requestId);
+      claimed.push({
+        requestId: job.requestId,
+        phone: job.phoneNumber,
+        message: job.message,
+        createdAt: job.createdAt
+      });
+    }
+  }
+
+  // 2. Atomic conditional claim in MySQL (guarded by affectedRows === 1 + claimingRequestIds lock)
+  try {
+    const candidateRows = await db.query(`
+      SELECT
+        request_id AS requestId,
+        phone_number AS phone,
+        message,
+        created_at AS createdAt
+      FROM sms_jobs
+      WHERE (device_id = ? OR device_id IS NULL) AND status = 'PENDING'
+      ORDER BY created_at ASC
+      LIMIT ?;
+    `, [deviceId, limit]);
+
+    for (const row of (candidateRows || [])) {
+      if (claimed.length >= limit && !seenIds.has(row.requestId)) break;
+      if (seenIds.has(row.requestId)) {
+        await db.query(
+          `UPDATE sms_jobs SET status = 'DISPATCHED', device_id = ?, updated_at = NOW() WHERE request_id = ? AND status = 'PENDING';`,
+          [deviceId, row.requestId]
+        ).catch(() => {});
+        continue;
+      }
+
+      if (claimingRequestIds.has(row.requestId)) continue;
+      if (memoryJobs.has(row.requestId) && memoryJobs.get(row.requestId).status !== 'PENDING') continue;
+
+      claimingRequestIds.add(row.requestId);
+      try {
+        const updateRes = await db.query(`
+          UPDATE sms_jobs
+          SET status = 'DISPATCHED', device_id = ?, updated_at = NOW()
+          WHERE request_id = ? AND status = 'PENDING' AND (device_id = ? OR device_id IS NULL);
+        `, [deviceId, row.requestId, deviceId]);
+
+        if (updateRes && updateRes.affectedRows === 1) {
+          seenIds.add(row.requestId);
+          if (memoryJobs.has(row.requestId)) {
+            const mj = memoryJobs.get(row.requestId);
+            mj.status = 'DISPATCHED';
+            mj.deviceId = deviceId;
+            mj.dispatchedAt = new Date();
+          }
+          claimed.push({
+            requestId: row.requestId,
+            phone: row.phone,
+            message: row.message,
+            createdAt: row.createdAt
+          });
+        }
+      } finally {
+        claimingRequestIds.delete(row.requestId);
+      }
+    }
+
+    await db.query(`UPDATE gateway_devices SET status = 'ONLINE', last_seen = NOW() WHERE device_id = ?`, [deviceId]);
+  } catch (_) {
+    // MySQL offline; memory claims above already secured exclusivity
+  } finally {
+    for (const id of seenIds) {
+      claimingRequestIds.delete(id);
+    }
+  }
+
+  return claimed;
+}
+
+/**
+ * Internal helper to queue and dispatch an SMS job to strictly ONE relay (chosen randomly
+ * across online relays unless deviceId is explicitly pinned).
  */
 async function queueSmsJob(phoneNumber, message, deviceId = null, customRequestId = null) {
   if (!phoneNumber || !message) {
     throw new Error('Missing required fields: phoneNumber and message');
   }
 
-  // If deviceId not specified, choose the most recently seen ONLINE device or active WebSocket socket
-  let targetDeviceId = deviceId;
-  if (!targetDeviceId) {
-    try {
-      const [activeDevice] = await db.query(`
-        SELECT device_id FROM gateway_devices 
-        WHERE status = 'ONLINE' AND sim_ready = 1 
-        ORDER BY last_seen DESC LIMIT 1;
-      `);
-      targetDeviceId = activeDevice?.device_id;
-    } catch (_) {}
-
-    if (!targetDeviceId) {
-      const { activeSockets } = require('../gatewayWs');
-      if (activeSockets && activeSockets.size > 0) {
-        targetDeviceId = Array.from(activeSockets.keys())[0];
-      }
-    }
-
-    if (!targetDeviceId) {
-      const memActive = Array.from(memoryDevices.values()).find(d => d.status === 'ONLINE');
-      targetDeviceId = memActive?.deviceId || Array.from(memoryDevices.keys())[0];
-    }
-  }
-
+  const candidates = await pickRandomRelayCandidates(deviceId);
   const requestId = customRequestId || `sms_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+  const createdAt = new Date();
+
+  // Register with transient locking state so no 5s poll can steal it while WS send runs
   const jobRecord = {
     requestId,
-    deviceId: targetDeviceId || null,
+    deviceId: candidates[0] || null,
     phoneNumber,
     message,
-    status: 'PENDING',
-    createdAt: new Date()
+    status: 'DISPATCHING',
+    createdAt
   };
-
-  try {
-    const insertSql = `
-      INSERT INTO sms_jobs (request_id, device_id, phone_number, message, status, created_at)
-      VALUES (?, ?, ?, ?, 'PENDING', NOW());
-    `;
-    await db.query(insertSql, [requestId, targetDeviceId || null, phoneNumber, message]);
-  } catch (dbErr) {
-    // Ignore DB failure; memory store remains authoritative below
-  }
   memoryJobs.set(requestId, jobRecord);
-  memoryLogs.push({
-    requestId,
-    deviceId: targetDeviceId || null,
-    phone: phoneNumber,
-    phoneNumber,
-    status: 'PENDING',
-    timestamp: jobRecord.createdAt.getTime()
-  });
 
-  // Attempt real-time WebSocket dispatch if target or any phone is currently connected
+  // Dispatch over WebSocket to strictly ONE random active socket
+  let targetDeviceId = candidates[0] || null;
   let dispatched = false;
   try {
-    const { sendSmsToGateway, activeSockets } = require('../gatewayWs');
-    if (targetDeviceId) {
-      dispatched = sendSmsToGateway(targetDeviceId, requestId, phoneNumber, message);
-    }
-    if (!dispatched && activeSockets && activeSockets.size > 0) {
-      for (const [sockDevId] of activeSockets.entries()) {
-        dispatched = sendSmsToGateway(sockDevId, requestId, phoneNumber, message);
-        if (dispatched) {
-          targetDeviceId = sockDevId;
-          jobRecord.deviceId = sockDevId;
-          break;
-        }
+    const { sendSmsToGateway } = require('../gatewayWs');
+    for (const candidateId of candidates) {
+      if (sendSmsToGateway(candidateId, requestId, phoneNumber, message)) {
+        targetDeviceId = candidateId;
+        dispatched = true;
+        break;
       }
     }
   } catch (_) {}
 
+  const finalStatus = dispatched ? 'DISPATCHED' : 'PENDING';
+  jobRecord.deviceId = targetDeviceId;
+  jobRecord.status = finalStatus;
   if (dispatched) {
-    jobRecord.status = 'DISPATCHED';
-    const existingLog = memoryLogs.find(l => l.requestId === requestId);
-    if (existingLog) existingLog.status = 'DISPATCHED';
+    jobRecord.dispatchedAt = new Date();
   }
+
+  try {
+    const insertSql = `
+      INSERT INTO sms_jobs (request_id, device_id, phone_number, message, status, created_at)
+      VALUES (?, ?, ?, ?, ?, NOW());
+    `;
+    await db.query(insertSql, [requestId, targetDeviceId, phoneNumber, message, finalStatus]);
+  } catch (dbErr) {
+    // Ignore DB failure; memory store remains authoritative
+  }
+
+  memoryLogs.push({
+    requestId,
+    deviceId: targetDeviceId,
+    phone: phoneNumber,
+    phoneNumber,
+    status: finalStatus,
+    timestamp: createdAt.getTime()
+  });
 
   return {
     success: true,
     requestId,
     deviceId: targetDeviceId || 'PENDING_GATEWAY',
-    status: dispatched ? 'DISPATCHED' : 'PENDING'
+    status: finalStatus
   };
 }
 
@@ -408,7 +531,7 @@ async function updateStatus(req, res) {
 
 /**
  * 5. GET /api/gateway/pending/:deviceId
- * Polling fallback endpoint for Android devices to retrieve pending SMS jobs.
+ * Polling fallback endpoint for Android devices to atomically claim pending SMS jobs.
  */
 async function getPendingJobs(req, res) {
   try {
@@ -421,32 +544,7 @@ async function getPendingJobs(req, res) {
       });
     }
 
-    let pendingJobs = [];
-    try {
-      pendingJobs = await db.query(`
-        SELECT 
-          request_id AS requestId,
-          phone_number AS phone,
-          message,
-          created_at AS createdAt
-        FROM sms_jobs
-        WHERE (device_id = ? OR device_id IS NULL) AND status = 'PENDING'
-        ORDER BY created_at ASC
-        LIMIT 20;
-      `, [deviceId]);
-
-      // Update device heartbeat
-      await db.query(`UPDATE gateway_devices SET status = 'ONLINE', last_seen = NOW() WHERE device_id = ?`, [deviceId]);
-    } catch (dbErr) {
-      pendingJobs = Array.from(memoryJobs.values())
-        .filter(job => (!job.deviceId || job.deviceId === deviceId) && job.status === 'PENDING')
-        .map(job => ({
-          requestId: job.requestId,
-          phone: job.phoneNumber,
-          message: job.message,
-          createdAt: job.createdAt
-        }));
-    }
+    const pendingJobs = await claimPendingJobsForDevice(deviceId, 20);
 
     return res.status(200).json({
       success: true,
@@ -577,6 +675,8 @@ module.exports = {
   getDevices,
   sendSms,
   queueSmsJob,
+  claimPendingJobsForDevice,
+  pickRandomRelayCandidates,
   updateStatus,
   getPendingJobs,
   verifyGatewayToken,

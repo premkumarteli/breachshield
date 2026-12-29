@@ -133,32 +133,14 @@ function setupGatewayWebSocket(server) {
 
           ws.send(JSON.stringify({ type: 'AUTH_SUCCESS', deviceId: currentDeviceId, time: Date.now() }));
 
-          // Instantly flush and dispatch any pending SMS jobs for this device
+          // Atomically claim and flush any queued PENDING jobs owned by or unassigned to this relay
           try {
-            const pendingRows = await db.query(
-              `SELECT request_id, phone_number, message FROM sms_jobs WHERE (device_id = ? OR device_id IS NULL) AND status = 'PENDING' LIMIT 10;`,
-              [currentDeviceId]
-            );
-            if (pendingRows && pendingRows.length > 0) {
-              for (const job of pendingRows) {
-                try {
-                  await db.query(`UPDATE sms_jobs SET status = 'DISPATCHED', updated_at = NOW() WHERE request_id = ?;`, [job.request_id]);
-                } catch (_) {}
-                sendSmsToGateway(currentDeviceId, job.request_id, job.phone_number, job.message);
-              }
+            const { claimPendingJobsForDevice } = require('./controllers/gatewayController');
+            const claimedJobs = await claimPendingJobsForDevice(currentDeviceId, 10);
+            for (const job of claimedJobs) {
+              sendSmsToGateway(currentDeviceId, job.requestId, job.phone, job.message);
             }
-          } catch (_) {
-            const { memoryJobs } = require('./controllers/gatewayController');
-            if (memoryJobs) {
-              for (const [rId, job] of memoryJobs.entries()) {
-                if (job.status === 'PENDING') {
-                  job.status = 'DISPATCHED'; // Immediately mark DISPATCHED to prevent duplicate sends on reconnect
-                  job.dispatchedAt = new Date();
-                  sendSmsToGateway(currentDeviceId, job.requestId, job.phoneNumber, job.message);
-                }
-              }
-            }
-          }
+          } catch (_) {}
           return;
         } catch (authErr) {
           console.warn(`[Gateway WS] JWT verification failed:`, authErr.message);
@@ -271,12 +253,13 @@ function sendSmsToGateway(deviceId, requestId, phoneNumber, message) {
     return false;
   }
 
-  // Update in-memory job status immediately to prevent re-dispatch on reconnect
+  // Update in-memory job status and assigned owner immediately to prevent re-dispatch
   try {
     const { memoryJobs } = require('./controllers/gatewayController');
     if (memoryJobs && memoryJobs.has(requestId)) {
       const job = memoryJobs.get(requestId);
-      if (job.status === 'PENDING') {
+      job.deviceId = deviceId;
+      if (job.status === 'PENDING' || job.status === 'DISPATCHING') {
         job.status = 'DISPATCHED';
         job.dispatchedAt = new Date();
       }
@@ -285,7 +268,10 @@ function sendSmsToGateway(deviceId, requestId, phoneNumber, message) {
 
   // Also update DB if online
   try {
-    db.query(`UPDATE sms_jobs SET status = 'DISPATCHED', updated_at = NOW() WHERE request_id = ? AND status = 'PENDING'`, [requestId]).catch(() => {});
+    db.query(
+      `UPDATE sms_jobs SET status = 'DISPATCHED', device_id = ?, updated_at = NOW() WHERE request_id = ? AND status = 'PENDING'`,
+      [deviceId, requestId]
+    ).catch(() => {});
   } catch (_) {}
 
   // Send both action and type for universal compatibility
